@@ -2435,7 +2435,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.10';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.11';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2761,6 +2761,13 @@ async function loadFromLocalStorage(){
 }
 
 // Fusão a 3 vias com lápides (ver DOCUMENTACAO: sincronização)
+// Apagados: a união dos apagados deste aparelho e dos da nuvem. Um item apagado em qualquer lado fica apagado.
+const TOMB_KINDS = ['vaults','txns','loans','bills'];
+function unionTombs(a, b){
+  const out = {};
+  TOMB_KINDS.forEach(k => { out[k] = [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])]; });
+  return out;
+}
 const MERGE = (() => {
 // Fusão a 3 vias: base (última versão sincronizada), local e remoto.
 function canon(x){
@@ -2837,13 +2844,6 @@ function mergeLoanItems(out, base, local, remote){
       out.loans[id] = (l.updatedAt || 0) >= (r.updatedAt || 0) ? l : r;
     }
   });
-}
-// Apagados: a união dos apagados deste aparelho e dos da nuvem. Um item apagado em qualquer lado fica apagado.
-const TOMB_KINDS = ['vaults','txns','loans','bills'];
-function unionTombs(a, b){
-  const out = {};
-  TOMB_KINDS.forEach(k => { out[k] = [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])]; });
-  return out;
 }
 function mergePayload(base, local, remote, tombs){
   base=base||{}; remote=remote||{};
@@ -4146,7 +4146,7 @@ function whoLabel(w){ return w === 'a' ? (names.a||'Membro 1') : (names.b||'Memb
 // Android: guarda o pedido do Chrome e abre-o com o botão. iPhone: mostra os passos (o iOS não tem pedido automático).
 // O aviso fica escondido se a app já estiver instalada ou se foi dispensado há menos de 14 dias. Preferência deste aparelho.
 let eventoInstalar = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); eventoInstalar = e; renderInstalarBanner(); });
+window.addEventListener('beforeinstallprompt', e => { eventoInstalar = e; renderInstalarBanner(); });
 window.addEventListener('appinstalled', () => { eventoInstalar = null; renderInstalarBanner(); });
 function appInstalada(){
   return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
