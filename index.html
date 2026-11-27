@@ -2428,7 +2428,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.4';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.5';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -4677,7 +4677,7 @@ function fbStartListening(){
   window.fb.listen(localSettings.fbHid, async (data, meta) => {
     if(meta.pending) return;
     try{
-      if(meta.by === window.fb.user.uid){
+      if(meta.device && meta.device === window.fb.device){
         await saveSyncBase(normalizeRemote(data));
       } else {
         const merged = await fundirEAplicar(data);
@@ -7454,8 +7454,16 @@ let unsubscribe = null;
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const randCode = (n) => Array.from({length:n}, () => CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
+// Cada navegador/aparelho tem o seu identificador. Como a conta é a mesma, "by" (utilizador) não distingue os aparelhos.
+const DEVICE_ID = (() => {
+  let d = null;
+  try{ d = localStorage.getItem('dueto:deviceId'); }catch(e){}
+  if(!d){ d = randCode(12); try{ localStorage.setItem('dueto:deviceId', d); }catch(e){} }
+  return d;
+})();
 
 window.fb = {
+  device: DEVICE_ID,
   get user(){ return auth.currentUser; },
   async signIn(){
     try{ await signInWithPopup(auth, provider); }
@@ -7471,7 +7479,7 @@ window.fb = {
     const uid = auth.currentUser.uid;
     const hid = randCode(16), code = randCode(6);
     await setDoc(doc(db,'invites',code), { hid });
-    await setDoc(doc(db,'households',hid), { members:[uid], code, data: payload, updatedAt: Date.now(), by: uid });
+    await setDoc(doc(db,'households',hid), { members:[uid], code, data: payload, updatedAt: Date.now(), by: uid, device: DEVICE_ID });
     return { hid, code };
   },
   async joinHousehold(code){
@@ -7493,14 +7501,14 @@ window.fb = {
     return s.exists() ? s.data() : null;
   },
   async push(hid, payload){
-    await setDoc(doc(db,'households',hid), { data: payload, updatedAt: Date.now(), by: auth.currentUser.uid }, { merge: true });
+    await setDoc(doc(db,'households',hid), { data: payload, updatedAt: Date.now(), by: auth.currentUser.uid, device: DEVICE_ID }, { merge: true });
   },
   listen(hid, cb){
     this.stopListen();
     unsubscribe = onSnapshot(doc(db,'households',hid), snap => {
       if(!snap.exists()) return;
       const d = snap.data();
-      cb(d.data, { by: d.by, updatedAt: d.updatedAt, pending: snap.metadata.hasPendingWrites });
+      cb(d.data, { by: d.by, device: d.device, updatedAt: d.updatedAt, pending: snap.metadata.hasPendingWrites });
     }, err => {
       window.dispatchEvent(new CustomEvent('fb-sync-error', { detail: { code: err.code, message: err.message } }));
     });
@@ -7515,7 +7523,7 @@ window.fb = {
   },
   // Substitui o conteúdo do casal por completo (sem fusão). updateDoc troca o campo inteiro.
   async overwriteState(hid, payload){
-    await updateDoc(doc(db,'households',hid), { data: payload, updatedAt: Date.now(), by: auth.currentUser.uid });
+    await updateDoc(doc(db,'households',hid), { data: payload, updatedAt: Date.now(), by: auth.currentUser.uid, device: DEVICE_ID });
   },
   // Leitura + escrita atómicas: a função de fusão é pura e pode repetir-se em caso de conflito.
   async transactState(hid, mergeFn){
@@ -7525,7 +7533,7 @@ window.fb = {
       const s = await tx.get(ref);
       const remote = s.exists() ? (s.data().data || null) : null;
       const merged = mergeFn(remote);
-      tx.set(ref, { data: merged, updatedAt: Date.now(), by: uid }, { merge: true });
+      tx.set(ref, { data: merged, updatedAt: Date.now(), by: uid, device: DEVICE_ID }, { merge: true });
       return merged;
     });
   },
