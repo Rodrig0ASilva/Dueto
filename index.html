@@ -1968,55 +1968,69 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
   <div class="screen active" id="screen-month">
     <div class="topbar">
       <div class="screen-title-group">
-        <div class="screen-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        </div>
-        <div class="screen-title">Mês</div>
+        <div class="screen-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <div class="screen-title">Resumo</div>
       </div>
       <div class="sync-pill" id="syncPill-month" onclick="manualSync()" title="Toque para sincronizar agora">
         <span class="sync-dot" id="syncDot-month"></span>
         <span id="syncStatus-month">sincronizando</span>
       </div>
     </div>
-
     <div class="month-nav">
-      <div class="month-nav-btn" onclick="changeMonth(-1)">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
-      <div>
-        <div class="month-nav-label" id="monthLabel" onclick="openMonthPicker()">Junho 2026</div>
-        <div class="month-nav-hint" id="monthHint"></div>
-      </div>
-      <div class="month-nav-btn" onclick="changeMonth(1)">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </div>
+      <div class="month-nav-btn" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="month-nav-label" id="monthLabel" onclick="openMonthPicker()"></div><div class="month-nav-hint" id="monthHint"></div></div>
+      <div class="month-nav-btn" onclick="changeMonth(1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     </div>
 
-    <!-- MAIN MONTH CONTENT -->
     <div id="mainMonthContent">
-      <div class="section-head"><div class="section-title">O que entrou</div></div>
-      <div id="incomeSection"></div>
-
+      <div class="stat-cards" id="resumoCards" style="margin-bottom:16px;"></div>
+      <div class="section-head"><div class="section-title">Como fecha o mês</div></div>
+      <div class="month-summary" id="monthSummary"></div>
       <div class="section-head" style="margin-top:22px;"><div class="section-title">O que ainda resta</div></div>
       <div class="source-balances" id="sourceBalances"></div>
-
-      <div class="section-head centered" style="margin-top:4px; gap:10px;">
-        <div>
-          <div class="section-title">Contas e Despesas</div>
-          <div class="section-sub" id="billsCount"></div>
-        </div>
-        <button onclick="importPreviousMonthBills()" style="display:flex;align-items:center;gap:6px;background:rgba(31,58,46,0.08);border:none;border-radius:var(--r-full);padding:8px 14px;font-size:var(--text-xs);font-weight:700;color:var(--vault-2);cursor:pointer;white-space:nowrap;transition:background 0.15s;" onmousedown="this.style.background='rgba(31,58,46,0.16)'" onmouseup="this.style.background='rgba(31,58,46,0.08)'" ontouchstart="this.style.background='rgba(31,58,46,0.16)'" ontouchend="this.style.background='rgba(31,58,46,0.08)'">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12h18M3 6h18M3 18h10"/></svg>
-          Mês anterior
-        </button>
-      </div>
-      <div class="loans-box" id="billsBox" style="padding:4px 14px;"></div>
-      <div class="add-dashed-btn" onclick="openNewBillSheet()" style="margin-top:8px;margin-bottom: 20px;">
-        <span>＋</span> Adicionar despesa
-      </div>
-
-      <div class="month-summary" id="monthSummary"></div>
     </div>
+  </div>
+
+  <!-- ===================== GANHOS ===================== -->
+  <div class="screen" id="screen-ganhos">
+    <div class="topbar">
+      <div class="screen-title-group">
+        <div class="screen-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M16 13h2"/></svg></div>
+        <div class="screen-title">Ganhos</div>
+      </div>
+      <div class="sync-pill" id="syncPill-ganhos" onclick="manualSync()" title="Toque para sincronizar agora">
+        <span class="sync-dot" id="syncDot-ganhos"></span>
+        <span id="syncStatus-ganhos">sincronizando</span>
+      </div>
+    </div>
+    <div class="month-nav">
+      <div class="month-nav-btn" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="month-nav-label" id="monthLabelGanhos"></div><div class="month-nav-hint" id="monthHint"></div></div>
+      <div class="month-nav-btn" onclick="changeMonth(1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div id="ganhosContent"></div>
+  </div>
+
+  <!-- ===================== DESPESAS ===================== -->
+  <div class="screen" id="screen-despesas">
+    <div class="topbar">
+      <div class="screen-title-group">
+        <div class="screen-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div>
+        <div class="screen-title">Despesas</div>
+      </div>
+      <div class="sync-pill" id="syncPill-despesas" onclick="manualSync()" title="Toque para sincronizar agora">
+        <span class="sync-dot" id="syncDot-despesas"></span>
+        <span id="syncStatus-despesas">sincronizando</span>
+      </div>
+    </div>
+    <div class="month-nav">
+      <div class="month-nav-btn" onclick="changeMonth(-1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="month-nav-label" id="monthLabelDespesas"></div><div class="month-nav-hint" id="monthHint"></div></div>
+      <div class="month-nav-btn" onclick="changeMonth(1)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+
+    <div id="despesasContent"></div>
   </div>
 
   <!-- ===================== FEIRA ===================== -->
@@ -2367,6 +2381,14 @@ html { background: #F6EFE2; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
       Mês
     </div>
+    <div class="tab" id="tabGanhos" onclick="goGanhos()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M16 13h2"/></svg>
+      Ganhos
+    </div>
+    <div class="tab" id="tabDespesas" onclick="goDespesas()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+      Despesas
+    </div>
     <div class="tab" id="tabFeira" onclick="goFeira()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       Feira
@@ -2442,7 +2464,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.14';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.16';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2602,7 +2624,7 @@ function logSyncEvent(type, message, extra){
   if(syncLog.length > SYNC_LOG_MAX) syncLog.length = SYNC_LOG_MAX;
   try{ window.storage.set('syncLog', JSON.stringify(syncLog)); }catch(e){}
 }
-const SYNC_PILL_SCREENS = ['home','month','feira','loans','settings','stats']; // every screen now shows its own sync pill
+const SYNC_PILL_SCREENS = ['home','month','ganhos','despesas','feira','loans','settings','stats']; // every screen now shows its own sync pill
 const MONEY_SOURCES = [
   { key:'fisico', label:'Dinheiro físico', emoji:'💵' },
   { key:'vale',   label:'Vale-alimentação', emoji:'🍽️' },
@@ -3276,7 +3298,7 @@ function setSyncStatus(state){
 }
 
 // Mesma ordem em que as abas aparecem na barra (o arrasto e a direção do deslize dependem disso)
-const TABS = ['tabMonth','tabFeira','tabHome','tabLoans','tabStats','tabPlan','tabSettings','tabDev'];
+const TABS = ['tabMonth','tabGanhos','tabDespesas','tabFeira','tabHome','tabLoans','tabStats','tabPlan','tabSettings','tabDev'];
 
 function activateTab(id){
   TABS.forEach(t => document.getElementById(t).classList.toggle('active', t === id));
@@ -3495,7 +3517,7 @@ const glassObserver = new MutationObserver(muts => {
 glassObserver.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 
 // Deslizar na horizontal sobre o conteúdo: aba seguinte ou anterior.
-const SCREEN_ORDER = ['screen-month','screen-feira','screen-home','screen-loans','screen-stats','screen-plan','screen-settings','screen-dev'];
+const SCREEN_ORDER = ['screen-month','screen-ganhos','screen-despesas','screen-feira','screen-home','screen-loans','screen-stats','screen-plan','screen-settings','screen-dev'];
 function showScreen(id){
   const prev = document.querySelector('.screen.active');
   const from = prev ? SCREEN_ORDER.indexOf(prev.id) : -1;
@@ -3514,6 +3536,14 @@ function goHome(){
 }
 function goMonth(){
   showScreen('screen-month'); activateTab('tabMonth');
+  renderMonth();
+}
+function goGanhos(){
+  showScreen('screen-ganhos'); activateTab('tabGanhos');
+  renderMonth();
+}
+function goDespesas(){
+  showScreen('screen-despesas'); activateTab('tabDespesas');
   renderMonth();
 }
 function openAparencia(){
@@ -5462,51 +5492,231 @@ function horizontalBarsHTML(items){
       </div>`;
   }).join('');
 }
+// ===================== ESTATÍSTICAS =====================
+let statsModo = 'mes', statsMesKey = null, statsAno = null;
+const PALETA_STATS = ['#3E6650','#C97259','#B8862B','#5A6B8A','#8A6B5A','#6B5A8A','#2C4F3D','#D9A949'];
+
+function paidTotal(split){
+  if(!split) return 0;
+  if(typeof split.total === 'number') return split.total;
+  return ['fisico','vale','conta'].reduce((s,k) => s + (split[k]||0), 0);
+}
+// Contas que contam no mês (transferências entre cofres ficam de fora: o dinheiro continua na casa).
+function contasDoMesStats(k){
+  const e = ensureMonthEntry(k), hid = e.hiddenBills || {};
+  return bills.filter(b => !b.payFromVaultId
+      && (!b.createdMonthKey || b.createdMonthKey <= k)
+      && (!b.dueMonthKey || b.dueMonthKey === k)
+      && (!b.endMonthKey || k <= b.endMonthKey)
+      && !hid[b.id])
+    .map(b => {
+      const paid = !!e.billsPaid[b.id];
+      return { b, amount: billAmount(e, b), paid, paidAmount: paid ? paidTotal(e.billsPaid[b.id]) : 0 };
+    });
+}
+function resumoMesStats(k){
+  const e = ensureMonthEntry(k);
+  const fontes = MONEY_SOURCES.map(src => ({ label: src.label, emoji: src.emoji, value: totalIncomeBySource(e, src.key) }));
+  const renda = fontes.reduce((s,f) => s + f.value, 0);
+  const rendaA = MONEY_SOURCES.reduce((s,src) => s + (e.income.a[src.key]||0), 0);
+  const rendaB = MONEY_SOURCES.reduce((s,src) => s + (e.income.b[src.key]||0), 0);
+  const cs = contasDoMesStats(k);
+  const contas = cs.reduce((s,c) => s + c.amount, 0);
+  const pagas = cs.filter(c => c.paid).reduce((s,c) => s + c.paidAmount, 0);
+  const porPagar = cs.filter(c => !c.paid).reduce((s,c) => s + c.amount, 0);
+  return { renda, rendaA, rendaB, fontes, contas, pagas, porPagar, sobra: renda - contas, cs };
+}
+function mesesAte(k, n){
+  const [y,m] = k.split('-').map(Number);
+  return Array.from({length:n}, (_,i) => monthKeyFor(new Date(y, m-1-(n-1-i), 1)));
+}
+function deltaStats(cur, prev){
+  if(!prev) return '<span style="color:var(--text-muted);">sem base de comparação</span>';
+  const pct = ((cur - prev) / Math.abs(prev)) * 100;
+  const up = pct >= 0;
+  return `<span style="color:${up ? 'var(--vault-light)' : 'var(--terracotta)'};font-weight:700;">${up ? '▲' : '▼'} ${Math.abs(pct).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}%</span>`;
+}
+function heroStats(rotulo, valor, sub, cor){
+  return `<div style="background:${cor || 'var(--vault-light)'};border-radius:var(--r-xl);padding:20px 20px 16px;color:#fff;margin-bottom:16px;box-shadow:var(--shadow-md);">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;opacity:0.8;margin-bottom:6px;">${escapeHtml(rotulo)}</div>
+    <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:30px;letter-spacing:-0.02em;">${fmt(valor)}</div>
+    ${sub ? `<div style="font-size:12px;opacity:0.8;margin-top:4px;">${escapeHtml(sub)}</div>` : ''}
+  </div>`;
+}
+function pieStats(fatias){
+  const tot = fatias.reduce((s,f) => s + f.value, 0);
+  if(!tot || !fatias.length) return '';
+  const cx = 100, cy = 100, r = 90;
+  let ang = -Math.PI / 2, caminhos = '';
+  if(fatias.length === 1){
+    caminhos = `<circle cx="100" cy="100" r="90" fill="${fatias[0].color}"/>`;
+  } else {
+    fatias.forEach(f => {
+      const a = f.value / tot * 2 * Math.PI;
+      const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
+      ang += a;
+      const x2 = cx + r * Math.cos(ang), y2 = cy + r * Math.sin(ang);
+      const grande = a > Math.PI ? 1 : 0;
+      caminhos += `<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${r},${r} 0 ${grande} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${f.color}"/>`;
+    });
+  }
+  const legenda = fatias.map(f => `<div class="chart-legend-item"><span class="chart-legend-dot" style="background:${f.color};"></span>${escapeHtml(f.label)} · ${(f.value / tot * 100).toFixed(0)}% · ${fmt(f.value)}</div>`).join('');
+  return `<svg viewBox="0 0 200 200" style="width:min(220px,70%);height:auto;display:block;margin:0 auto;">${caminhos}</svg><div class="chart-legend" style="justify-content:center;">${legenda}</div>`;
+}
+// Barra de progresso de uma meta (cofre ou empréstimo).
+function metaBarStats(label, atual, meta){
+  const pct = Math.max(0, Math.round((atual / meta) * 100));
+  const w = Math.min(100, pct);
+  const cor = atual >= meta ? 'var(--vault-light)' : 'var(--brass)';
+  return `<div style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px;">
+      <span style="font-weight:600;">${escapeHtml(label)}</span>
+      <span style="color:var(--text-muted);white-space:nowrap;">${fmt(atual)} de ${fmt(meta)} · ${pct}%</span>
+    </div>
+    <div style="background:var(--cream-2);border-radius:100px;height:9px;overflow:hidden;"><div style="width:${w}%;height:100%;border-radius:100px;background:${cor};"></div></div>
+  </div>`;
+}
+function cofresStats(){
+  const cofres = vaults.filter(v => !isTemporaryVault(v));
+  if(!cofres.length) return '';
+  let h = chartBoxWrap('Saldo dos cofres', 'Quanto cada cofre tem guardado hoje', horizontalBarsHTML(
+    cofres.map((v,i) => ({ label: `${v.emoji || '🏦'} ${v.name}`, value: v.balance || 0, color: PALETA_STATS[i % PALETA_STATS.length] }))));
+  const comMeta = cofres.filter(v => v.goal > 0);
+  if(comMeta.length){
+    h += chartBoxWrap('Metas dos cofres', 'Quanto falta para cada meta', comMeta.map(v => metaBarStats(`${v.emoji || '🏦'} ${v.name}`, Math.max(0, v.balance || 0), v.goal)).join(''));
+  }
+  return h;
+}
+function emprestimosStats(){
+  if(!loans.length) return '';
+  const abertos = loans.filter(l => l.remaining > 0);
+  const aberto = abertos.reduce((s,l) => s + l.remaining, 0);
+  const pago = loans.reduce((s,l) => s + Math.max(0, (l.total || 0) - (l.remaining || 0)), 0);
+  let h = chartBoxWrap('Empréstimos', 'Já pago vs. ainda em aberto', horizontalBarsHTML([
+    { label:'Já pago', value: pago, color:'#3E6650' },
+    { label:'Em aberto', value: aberto, color:'#C97259' }
+  ]));
+  if(abertos.length){
+    h += chartBoxWrap('Empréstimos em aberto', 'Progresso de cada um', abertos.map(l =>
+      metaBarStats(`${l.note || 'Empréstimo'} · ${whoLabel(l.who)}`, Math.max(0, (l.total||0) - (l.remaining||0)), l.total || 1)).join(''));
+  }
+  return h;
+}
+function navStats(label, delta){
+  return `<div class="month-nav">
+    <div class="month-nav-btn" onclick="moveStats(${-delta})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="month-nav-label">${escapeHtml(label)}</div>
+    <div class="month-nav-btn" onclick="moveStats(${delta})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>`;
+}
+function setStatsModo(m){ statsModo = m; renderStats(); }
+function moveStats(d){
+  if(statsModo === 'mes'){
+    const [y,m] = statsMesKey.split('-').map(Number);
+    statsMesKey = monthKeyFor(new Date(y, m-1+d, 1));
+  } else {
+    statsAno += d;
+  }
+  renderStats();
+}
+
+function renderStatsMes(){
+  const k = statsMesKey;
+  const R = resumoMesStats(k), P = resumoMesStats(previousMonthKey(k));
+  const keys = mesesAte(k, 6);
+  const RS = keys.map(resumoMesStats);
+  let h = navStats(monthLabelFor(k), 1);
+  h += heroStats('Sobra do mês', R.sobra, `renda ${fmt(R.renda)} − contas ${fmt(R.contas)}`, R.sobra < 0 ? 'var(--terracotta)' : null);
+  h += `<div class="stat-cards">
+    <div class="stat-card"><div class="stat-card-label">Renda total</div><div class="stat-card-value">${fmt(R.renda)}</div><div style="font-size:12px;margin-top:4px;">${deltaStats(R.renda, P.renda)} vs mês anterior</div></div>
+    <div class="stat-card"><div class="stat-card-label">Contas do mês</div><div class="stat-card-value negative">− ${fmt(R.contas)}</div><div style="font-size:12px;margin-top:4px;">${deltaStats(R.contas, P.contas)} vs mês anterior</div></div>
+    <div class="stat-card"><div class="stat-card-label">Já pago</div><div class="stat-card-value">${fmt(R.pagas)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Falta pagar</div><div class="stat-card-value ${R.porPagar > 0 ? 'negative' : ''}">${fmt(R.porPagar)}</div></div>
+  </div>`;
+  h += chartBoxWrap('Renda por pessoa', 'Quanto cada um recebeu', horizontalBarsHTML([
+    { label: whoLabel('a'), value: R.rendaA, color: '#3E6650' },
+    { label: whoLabel('b'), value: R.rendaB, color: '#C97259' }
+  ]));
+  h += chartBoxWrap('Renda por fonte', 'De onde veio o dinheiro', horizontalBarsHTML(
+    R.fontes.map((f,i) => ({ label: `${f.emoji} ${f.label}`, value: f.value, color: PALETA_STATS[i] }))));
+  const fatias = [{ label:'Já pago', value: R.pagas, color:'#3E6650' }, { label:'Falta pagar', value: R.porPagar, color:'#C97259' }].filter(f => f.value > 0);
+  if(fatias.length) h += chartBoxWrap('Contas do mês', 'Quanto já foi pago', pieStats(fatias));
+  const top = [...R.cs].sort((a,b) => b.amount - a.amount).slice(0,6).map((c,i) => ({
+    label: c.b.name + (c.paid ? ' ✓' : ''), value: c.amount, color: PALETA_STATS[i % PALETA_STATS.length] }));
+  if(top.length) h += chartBoxWrap('Maiores contas', 'As contas que mais pesam neste mês', horizontalBarsHTML(top));
+  h += chartBoxWrap('Renda x Contas', 'Últimos 6 meses', groupedBarSVG(keys.map(monthShortLabel), [
+    { name:'Renda', color:'#3E6650', values: RS.map(r => r.renda) },
+    { name:'Contas', color:'#C97259', values: RS.map(r => r.contas) }
+  ]));
+  h += chartBoxWrap('Sobra mês a mês', 'Quanto sobrou em cada mês', groupedBarSVG(keys.map(monthShortLabel), [
+    { name:'Sobra', color:'#3E6650', values: RS.map(r => Math.max(0, r.sobra)) }
+  ]));
+  h += cofresStats() + emprestimosStats();
+  return h;
+}
+
+function renderStatsAno(){
+  const y = statsAno;
+  const keys = Array.from({length:12}, (_,i) => `${y}-${String(i+1).padStart(2,'0')}`);
+  const R = keys.map(resumoMesStats);
+  const renda = R.reduce((s,r) => s + r.renda, 0);
+  const contas = R.reduce((s,r) => s + r.contas, 0);
+  const sobra = renda - contas;
+  const comDados = keys.map((k,i) => ({ k, r: R[i] })).filter(x => x.r.renda > 0 || x.r.contas > 0);
+  const melhor = comDados.reduce((a,b) => (!a || b.r.sobra > a.r.sobra) ? b : a, null);
+  const pior = comDados.reduce((a,b) => (!a || b.r.sobra < a.r.sobra) ? b : a, null);
+  const media = comDados.length ? sobra / comDados.length : 0;
+  const pagas = R.reduce((s,r) => s + r.pagas, 0);
+  const porPagar = R.reduce((s,r) => s + r.porPagar, 0);
+  const rendaA = R.reduce((s,r) => s + r.rendaA, 0), rendaB = R.reduce((s,r) => s + r.rendaB, 0);
+
+  let h = navStats(String(y), 1);
+  h += heroStats('Sobra do ano', sobra, `${comDados.length} ${comDados.length === 1 ? 'mês com dados' : 'meses com dados'}`, sobra < 0 ? 'var(--terracotta)' : null);
+  h += `<div class="stat-cards">
+    <div class="stat-card"><div class="stat-card-label">Renda no ano</div><div class="stat-card-value">${fmt(renda)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Contas no ano</div><div class="stat-card-value negative">− ${fmt(contas)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Média de sobra</div><div class="stat-card-value">${fmt(media)}</div><div style="font-size:12px;margin-top:4px;color:var(--text-muted);">por mês com dados</div></div>
+    <div class="stat-card"><div class="stat-card-label">Melhor mês</div><div class="stat-card-value" style="font-size:16px;">${melhor ? monthShortLabel(melhor.k) + ' · ' + fmt(melhor.r.sobra) : '—'}</div></div>
+  </div>`;
+  h += chartBoxWrap('Renda x Contas', `${y} · mês a mês`, groupedBarSVG(keys.map(monthShortLabel), [
+    { name:'Renda', color:'#3E6650', values: R.map(r => r.renda) },
+    { name:'Contas', color:'#C97259', values: R.map(r => r.contas) }
+  ]));
+  h += chartBoxWrap('Sobra por mês', 'Quanto sobrou em cada mês', groupedBarSVG(keys.map(monthShortLabel), [
+    { name:'Sobra', color:'#3E6650', values: R.map(r => Math.max(0, r.sobra)) }
+  ]));
+  h += chartBoxWrap('Renda por pessoa', 'No ano', horizontalBarsHTML([
+    { label: whoLabel('a'), value: rendaA, color:'#3E6650' },
+    { label: whoLabel('b'), value: rendaB, color:'#C97259' }
+  ]));
+  const fatias = [{ label:'Já pago', value: pagas, color:'#3E6650' }, { label:'Falta pagar', value: porPagar, color:'#C97259' }].filter(f => f.value > 0);
+  if(fatias.length) h += chartBoxWrap('Contas do ano', 'Quanto já foi pago', pieStats(fatias));
+  if(comDados.length){
+    const top3 = [...comDados].sort((a,b) => b.r.sobra - a.r.sobra).slice(0,3);
+    h += chartBoxWrap('Melhores meses', 'Os três meses com mais sobra', horizontalBarsHTML(top3.map((x,i) => ({
+      label: monthLabelFor(x.k), value: Math.max(0, x.r.sobra), color: PALETA_STATS[i] }))));
+    if(pior && pior.r.sobra < 0){
+      h += chartBoxWrap('Mês mais apertado', 'Onde as contas superaram a renda', `<div style="font-size:13px;">${monthLabelFor(pior.k)} · <b style="color:var(--terracotta);">${fmt(pior.r.sobra)}</b></div>`);
+    }
+  }
+  h += cofresStats() + emprestimosStats();
+  return h;
+}
+
 function renderStats(){
   const box = document.getElementById('statsContent');
   if(!box) return;
-  const monthKeys = lastNMonthKeys(6);
-  const scopedVaults = vaults;
-  if(scopedVaults.length === 0 && monthKeys.length === 0 && loans.length === 0){
+  if(statsMesKey === null) statsMesKey = currentMonthKey;
+  if(statsAno === null) statsAno = Number(currentMonthKey.slice(0,4));
+  if(vaults.length === 0 && loans.length === 0 && Object.keys(monthData).length === 0){
     box.innerHTML = '<div class="stats-empty">Ainda não há dados suficientes para mostrar estatísticas. Use o app por um tempo e volte aqui 📊</div>';
     return;
   }
-
-  const totalSaved      = scopedVaults.reduce((s,v) => s + (v.balance||0), 0);
-  const openLoansTotal  = loans.filter(l => l.remaining > 0).reduce((s,l) => s + l.remaining, 0);
-  const totalPaidLoans  = loans.reduce((s,l) => s + (l.total - l.remaining), 0);
-
-  let html = `<div class="stat-cards">
-    <div class="stat-card"><div class="stat-card-label">Guardado nos cofres</div><div class="stat-card-value">${fmt(totalSaved)}</div></div>
-    <div class="stat-card"><div class="stat-card-label">Empréstimos em aberto</div><div class="stat-card-value">${fmt(openLoansTotal)}</div></div>
+  const seg = `<div class="seg" style="margin-bottom:14px;">
+    <div class="seg-opt ${statsModo === 'mes' ? 'active' : ''}" onclick="setStatsModo('mes')">Mês</div>
+    <div class="seg-opt ${statsModo === 'ano' ? 'active' : ''}" onclick="setStatsModo('ano')">Ano</div>
   </div>`;
-
-  if(monthKeys.length){
-    const incomeVals = monthKeys.map(k => { const e = ensureMonthEntry(k); return MONEY_SOURCES.reduce((s,src) => s + totalIncomeBySource(e, src.key), 0); });
-    const spentVals   = monthKeys.map(k => { const e = ensureMonthEntry(k); return MONEY_SOURCES.reduce((s,src) => s + spentBySource(e, src.key), 0); });
-    html += chartBoxWrap('Renda x Gastos', 'Comparativo dos últimos meses', groupedBarSVG(
-      monthKeys.map(monthShortLabel),
-      [
-        { name:'Renda',  color:'#3E6650', values: incomeVals },
-        { name:'Gastos', color:'#C97259', values: spentVals  }
-      ]
-    ));
-  }
-
-  if(scopedVaults.length){
-    html += chartBoxWrap('Saldo dos cofres', 'Quanto cada cofre tem guardado hoje', horizontalBarsHTML(
-      scopedVaults.map(v => ({ label: `${v.emoji||'🏦'} ${v.name}`, value: v.balance||0, color:'#3E6650' }))
-    ));
-  }
-
-  if(loans.length){
-    html += chartBoxWrap('Empréstimos', 'Total já pago vs. ainda em aberto', horizontalBarsHTML([
-      { label:'Pago',       value: totalPaidLoans, color:'#3E6650' },
-      { label:'Em aberto',  value: openLoansTotal, color:'#C97259' }
-    ]));
-  }
-
-  box.innerHTML = html;
+  box.innerHTML = seg + (statsModo === 'mes' ? renderStatsMes() : renderStatsAno());
 }
 
 let closeTimer = null;
@@ -6160,7 +6370,7 @@ function changeMonth(delta){
   const [y,m] = currentMonthKey.split('-').map(Number);
   currentMonthKey = monthKeyFor(new Date(y, m-1+delta, 1));
   renderMonth(); renderActiveScreen();
-  animarTroca(['mainMonthContent','feiraContent','statsContent'], delta);
+  animarTroca(['mainMonthContent','ganhosContent','despesasContent','feiraContent','statsContent'], delta);
 }
 
 let pickerYear = null;
@@ -6216,48 +6426,118 @@ function updateMonthHint(){
 }
 
 function renderMonth(){
-  document.getElementById('monthLabel').textContent = monthLabelFor(currentMonthKey);
+  renderMesResumo();
+  renderGanhos();
+  renderDespesas();
+}
+function setMonthLabels(){
+  const txt = monthLabelFor(currentMonthKey);
+  ['monthLabel','monthLabelGanhos','monthLabelDespesas'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = txt; });
   updateMonthHint();
+}
+// Contas que contam no mês (fixas e variáveis), já sem as ocultas.
+function contasVisiveisMes(entry){
+  return contasOrdenadas().filter(b => (!b.createdMonthKey || b.createdMonthKey <= currentMonthKey) && isBillDueThisMonth(b) && !entry.hiddenBills[b.id]);
+}
+function totaisGastosMes(entry){
+  const vis = contasVisiveisMes(entry);
+  const fixas     = vis.filter(b => (b.kind || 'fixa') === 'fixa').reduce((s,b) => s + billAmount(entry, b), 0);
+  const variaveis = vis.filter(b => (b.kind || 'fixa') === 'variavel').reduce((s,b) => s + billAmount(entry, b), 0);
+  return { fixas, variaveis, total: fixas + variaveis };
+}
+function rendaMesTotal(entry){
+  return MONEY_SOURCES.reduce((s,src) => s + totalIncomeBySource(entry, src.key), 0);
+}
+function renderMesResumo(){
+  setMonthLabels();
   const entry = ensureMonthEntry(currentMonthKey);
-  const nameA    = names.a || 'Membro 1';
-  const nameB    = names.b || 'Membro 2';
-  let totalIncome = 0, incomeHtml = '';
-
-  ['a','b'].forEach(p => {
-    MONEY_SOURCES.forEach(src => {
-      const val = entry.income[p][src.key] || 0;
-      if(val > 0){
-        totalIncome += val;
-        const pName = (p==='a'?nameA:nameB);
-        incomeHtml += `
-          <div class="income-row-compact">
-            <div class="income-avatar ${p}" ${personAvatarHtml(p, pName)}>${personAvatarInner(p, pName)}</div>
-            <div style="flex:1">
-              <div class="income-name">${pName}</div>
-              <div class="income-sub">${src.emoji} ${src.label}</div>
-            </div>
-            <div class="bill-amount-edit"><input type="number" class="bill-amount-input" value="${val.toFixed(2)}" inputmode="decimal" onchange="updateIncome('${p}','${src.key}', this.value)" /></div>
-            <div class="bill-delete" onclick="removeIncome('${p}','${src.key}')">✕</div>
-          </div>`;
-      }
-    });
-  });
-
-  if(totalIncome === 0){
-    incomeHtml = `
-      <div class="no-income-state" style="padding:24px 10px;">
-        <div class="no-income-emoji" style="font-size:32px;">💸</div>
-        <div class="section-sub no-income-sub" style="margin:6px 0 14px;">Nenhuma renda cadastrada ainda para este mês.</div>
-      </div>
-      <div class="add-dashed-btn" style="border-style:solid;" onclick="openAddIncomeSheet()">＋ Inserir dinheiro do mês</div>`;
-  } else {
-    incomeHtml += `<div class="add-dashed-btn" style="border-style:solid;margin-top: 20px;" onclick="openAddIncomeSheet()">＋ Adicionar mais renda</div>`;
-  }
-  document.getElementById('mainMonthContent').style.display = 'block';
-  document.getElementById('incomeSection').innerHTML = incomeHtml;
+  const renda = rendaMesTotal(entry);
+  const t = totaisGastosMes(entry);
+  const sobra = renda - t.total;
+  document.getElementById('resumoCards').innerHTML = `
+    <div class="stat-card"><div class="stat-card-label">Renda</div><div class="stat-card-value">${fmt(renda)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Gastos</div><div class="stat-card-value negative">− ${fmt(t.total)}</div></div>
+    <div class="stat-card" style="grid-column:1/-1;border-color:var(--vault);"><div class="stat-card-label">${sobra >= 0 ? 'Sobra livre' : 'Falta'}</div><div class="stat-card-value ${sobra < 0 ? 'negative' : ''}">${fmt(Math.abs(sobra))}</div></div>`;
+  renderMonthSummary(entry, renda);
   renderSourceBalances(entry);
-  renderBills(entry);
-  renderMonthSummary(entry, totalIncome);
+}
+function incomeRowHtml(p, src, val){
+  const nameA = names.a || 'Membro 1', nameB = names.b || 'Membro 2';
+  const pName = (p === 'a' ? nameA : nameB);
+  return `
+    <div class="income-row-compact">
+      <div class="income-avatar ${p}" ${personAvatarHtml(p, pName)}>${personAvatarInner(p, pName)}</div>
+      <div style="flex:1">
+        <div class="income-name">${pName}</div>
+        <div class="income-sub">${src.emoji} ${src.label}</div>
+      </div>
+      <div class="bill-amount-edit"><input type="number" class="bill-amount-input" value="${val.toFixed(2)}" inputmode="decimal" onchange="updateIncome('${p}','${src.key}', this.value)" /></div>
+      <div class="bill-delete" onclick="removeIncome('${p}','${src.key}')">✕</div>
+    </div>`;
+}
+function renderGanhos(){
+  const box = document.getElementById('ganhosContent'); if(!box) return;
+  setMonthLabels();
+  const entry = ensureMonthEntry(currentMonthKey);
+  const total = rendaMesTotal(entry);
+  const totA = MONEY_SOURCES.reduce((s,src) => s + (entry.income.a[src.key]||0), 0);
+  const totB = MONEY_SOURCES.reduce((s,src) => s + (entry.income.b[src.key]||0), 0);
+  let rows = '';
+  ['a','b'].forEach(p => MONEY_SOURCES.forEach(src => {
+    const val = entry.income[p][src.key] || 0;
+    if(val > 0) rows += incomeRowHtml(p, src, val);
+  }));
+  box.innerHTML = `
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-card-label">Renda total</div><div class="stat-card-value">${fmt(total)}</div></div>
+      <div class="stat-card"><div class="stat-card-label">${escapeHtml(names.a || 'Membro 1')}</div><div class="stat-card-value">${fmt(totA)}</div></div>
+      <div class="stat-card" style="grid-column:1/-1;"><div class="stat-card-label">${escapeHtml(names.b || 'Membro 2')}</div><div class="stat-card-value">${fmt(totB)}</div></div>
+    </div>
+    ${rows || `<div class="no-income-state" style="padding:24px 10px;"><div class="no-income-emoji" style="font-size:32px;">💸</div><div class="section-sub no-income-sub" style="margin:6px 0 14px;">Nenhuma renda cadastrada ainda para este mês.</div></div>`}
+    <div class="add-dashed-btn" style="border-style:solid;margin-top:16px;" onclick="openAddIncomeSheet()">＋ ${rows ? 'Adicionar mais renda' : 'Inserir dinheiro do mês'}</div>`;
+}
+function renderDespesas(){
+  const box = document.getElementById('despesasContent'); if(!box) return;
+  setMonthLabels();
+  const entry = ensureMonthEntry(currentMonthKey);
+  const t = totaisGastosMes(entry);
+  const pFix = t.total > 0 ? Math.round(t.fixas / t.total * 100) : 0;
+  const pVar = t.total > 0 ? 100 - pFix : 0;
+  box.innerHTML = `
+    <div class="stat-cards">
+      <div class="stat-card"><div class="stat-card-label">Fixas</div><div class="stat-card-value">${fmt(t.fixas)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${pFix}% do total</div></div>
+      <div class="stat-card"><div class="stat-card-label">Variáveis</div><div class="stat-card-value">${fmt(t.variaveis)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${pVar}% do total</div></div>
+    </div>
+    <div class="chart-box" style="margin-bottom:16px;">
+      <div class="chart-box-title">Divisão dos gastos</div>
+      <div class="chart-box-sub">Total ${fmt(t.total)}</div>
+      <div style="display:flex;height:14px;border-radius:100px;overflow:hidden;background:var(--cream-2);">
+        <div style="width:${pFix}%;background:var(--vault-light);"></div>
+        <div style="width:${pVar}%;background:var(--brass);"></div>
+      </div>
+      <div class="chart-legend">
+        <div class="chart-legend-item"><span class="chart-legend-dot" style="background:var(--vault-light);"></span>Fixas</div>
+        <div class="chart-legend-item"><span class="chart-legend-dot" style="background:var(--brass);"></span>Variáveis</div>
+      </div>
+    </div>
+    <div class="section-head centered" style="gap:10px;">
+      <div>
+        <div class="section-title">Despesas fixas</div>
+        <div class="section-sub" id="billsCountFixa"></div>
+      </div>
+      <button onclick="importPreviousMonthBills()" style="display:flex;align-items:center;gap:6px;background:rgba(31,58,46,0.08);border:none;border-radius:var(--r-full);padding:8px 14px;font-size:var(--text-xs);font-weight:700;color:var(--vault-2);cursor:pointer;white-space:nowrap;">Mês anterior</button>
+    </div>
+    <div class="loans-box" id="billsBoxFixa" style="padding:4px 14px;"></div>
+    <div class="section-head" style="margin-top:22px;">
+      <div>
+        <div class="section-title">Despesas variáveis</div>
+        <div class="section-sub" id="billsCountVariavel"></div>
+      </div>
+    </div>
+    <div class="loans-box" id="billsBoxVariavel" style="padding:4px 14px;"></div>
+    <div class="add-dashed-btn" onclick="openNewBillSheet()" style="margin-top:14px;margin-bottom:20px;"><span>＋</span> Adicionar despesa</div>`;
+  renderBills(entry, { kind:'fixa', boxId:'billsBoxFixa', countId:'billsCountFixa' });
+  renderBills(entry, { kind:'variavel', boxId:'billsBoxVariavel', countId:'billsCountVariavel' });
 }
 
 function openAddIncomeSheet(){
@@ -6517,9 +6797,11 @@ function contasOrdenadas(){
     String(a.name || '').localeCompare(String(b.name || ''), 'pt') ||
     String(a.id).localeCompare(String(b.id)));
 }
-function renderBills(entry){
+function renderBills(entry, opts){
+  opts = opts || {};
+  const boxId = opts.boxId || 'billsBox', countId = opts.countId || 'billsCount';
   const devMode     = !!(localSettings && localSettings.devMode);
-  const allBills    = contasOrdenadas().filter(b => (!b.createdMonthKey || b.createdMonthKey <= currentMonthKey) && isBillDueThisMonth(b));
+  const allBills    = contasOrdenadas().filter(b => (!b.createdMonthKey || b.createdMonthKey <= currentMonthKey) && isBillDueThisMonth(b) && (!opts.kind || (b.kind || 'fixa') === opts.kind));
   const visibleBills = allBills.filter(b => !entry.hiddenBills[b.id]);
   const hiddenBills  = allBills.filter(b => !!entry.hiddenBills[b.id]);
 
@@ -6532,9 +6814,9 @@ function renderBills(entry){
     : ' · tudo pago ✓';
   const hiddenBadge = (devMode && hiddenBills.length > 0)
     ? ` <span style="color:var(--brass);font-weight:700;">· 🛠️ ${hiddenBills.length} oculta(s)</span>` : '';
-  document.getElementById('billsCount').innerHTML = `<span>${countText}</span><span style="color:${unpaidBills.length>0?'var(--terracotta)':'var(--vault-light)'};font-weight:600;">${unpaidText}</span>${hiddenBadge}`;
+  document.getElementById(countId).innerHTML = `<span>${countText}</span><span style="color:${unpaidBills.length>0?'var(--terracotta)':'var(--vault-light)'};font-weight:600;">${unpaidText}</span>${hiddenBadge}`;
 
-  const box = document.getElementById('billsBox');
+  const box = document.getElementById(boxId);
 
   const renderBillRow = (b, isHidden) => {
     const amount      = billAmount(entry, b);
@@ -7001,7 +7283,7 @@ function updateSplitTotal(amount){
 }
 async function confirmPayBill(billId, amount){
   // Sem origem do dinheiro: o registo só marca a conta como paga.
-  const split = { fisico:0, vale:0, conta:0 };
+  const split = { fisico:0, vale:0, conta:0, total: round2(amount) };
   const entry = ensureMonthEntry(currentMonthKey);
   entry.billsPaid[billId] = split;
   const b = bills.find(x=>x.id===billId);
@@ -7071,20 +7353,18 @@ function importPreviousMonthBills(){
 }
 
 function renderMonthSummary(entry, totalIncome){
-  const visibleBills = bills.filter(b => !entry.hiddenBills[b.id] && isBillDueThisMonth(b));
-  const totalBills   = visibleBills.reduce((s,b)=> s + billAmount(entry, b), 0);
-  const freeLeftover = totalIncome - totalBills;
-
+  const t = totaisGastosMes(entry);
+  const sobra = totalIncome - t.total;
   document.getElementById('monthSummary').innerHTML = `
-    <div class="ms-row" style="opacity:0.85;"><div class="ms-label">Renda total cadastrada</div><div class="ms-value">${fmt(totalIncome)}</div></div>
-    <div class="ms-row"><div class="ms-label">Contas e Despesas</div><div class="ms-value">− ${fmt(totalBills)}</div></div>
-    <div class="ms-row ms-final ${freeLeftover>=0?'positive':'negative'}">
-      <div class="ms-label ms-final-label">💵🏛️ ${freeLeftover>=0?'Sobra livre':'Falta'}</div>
-      <div class="ms-value">${fmt(Math.abs(freeLeftover))}</div>
+    <div class="ms-row" style="opacity:0.85;"><div class="ms-label">Renda total</div><div class="ms-value">${fmt(totalIncome)}</div></div>
+    <div class="ms-row"><div class="ms-label">Despesas fixas</div><div class="ms-value">− ${fmt(t.fixas)}</div></div>
+    <div class="ms-row"><div class="ms-label">Despesas variáveis</div><div class="ms-value">− ${fmt(t.variaveis)}</div></div>
+    <div class="ms-row" style="border-top:1px solid rgba(255,255,255,0.12);padding-top:10px;margin-top:4px;"><div class="ms-label">Total de gastos</div><div class="ms-value">− ${fmt(t.total)}</div></div>
+    <div class="ms-row ms-final ${sobra >= 0 ? 'positive' : 'negative'}">
+      <div class="ms-label ms-final-label">💵🏛️ ${sobra >= 0 ? 'Sobra livre' : 'Falta'}</div>
+      <div class="ms-value">${fmt(Math.abs(sobra))}</div>
     </div>`;
 }
-
-let toastTimer = null;
 function showToast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
