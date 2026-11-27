@@ -2435,7 +2435,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.9';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.10';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2838,17 +2838,25 @@ function mergeLoanItems(out, base, local, remote){
     }
   });
 }
+// Apagados: a união dos apagados deste aparelho e dos da nuvem. Um item apagado em qualquer lado fica apagado.
+const TOMB_KINDS = ['vaults','txns','loans','bills'];
+function unionTombs(a, b){
+  const out = {};
+  TOMB_KINDS.forEach(k => { out[k] = [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])]; });
+  return out;
+}
 function mergePayload(base, local, remote, tombs){
   base=base||{}; remote=remote||{};
   const out={};
   for(const k of ['vaults','txns','loans','bills','monthData','names','appSettings']){
     out[k]=mergeTree(base[k], local[k], remote[k]);
   }
-  const t=tombs||{};
+  const t=unionTombs(tombs, remote.tombs);
   out.vaults=dropTombs(out.vaults,t.vaults);
   out.txns=dropTombs(out.txns,t.txns);
   out.loans=dropTombs(out.loans,t.loans);
   out.bills=dropTombs(out.bills,t.bills);
+  out.tombs=t;
   mergeIncome(out, local, remote);
   mergeLoanItems(out, base, local, remote);
   out.schemaVersion=local.schemaVersion||remote.schemaVersion;
@@ -2863,8 +2871,13 @@ return { canon, mergePayload };
 let tombs = { vaults:[], txns:[], loans:[], bills:[] };
 let syncBase = null;
 async function loadSyncState(){
-  try{ const t = await window.storage.get('deletedIds'); tombs = JSON.parse(t.value) || tombs; }catch(e){}
+  try{ const t = await window.storage.get('deletedIds'); const p = JSON.parse(t.value); if(p && typeof p === 'object' && !Array.isArray(p)) tombs = unionTombs(p, {}); }catch(e){}
   try{ const b = await window.storage.get('syncBase'); syncBase = JSON.parse(b.value) || null; }catch(e){}
+}
+function adoptTombs(merged){
+  if(!merged || !merged.tombs) return;
+  tombs = unionTombs(merged.tombs, {});
+  window.storage.set('deletedIds', JSON.stringify(tombs)).catch(()=>{});
 }
 function markDeleted(kind, ids){
   (ids||[]).forEach(id => { if(id && !tombs[kind].includes(id)) tombs[kind].push(id); });
@@ -2880,12 +2893,13 @@ function normalizeRemote(d){
   return { schemaVersion: d.schemaVersion || 2,
     vaults: arrToDict(dictToArr(d.vaults)), txns: arrToDict(dictToArr(d.txns)),
     loans: arrToDict(dictToArr(d.loans)), bills: arrToDict(dictToArr(d.bills)),
-    monthData: d.monthData || {}, names: d.names || {}, appSettings: d.appSettings || {} };
+    monthData: d.monthData || {}, names: d.names || {}, appSettings: d.appSettings || {}, tombs: d.tombs || {} };
 }
 // Funde o local com o remoto e aplica o resultado no app
 async function fundirEAplicar(remoteRaw){
   const remote = normalizeRemote(remoteRaw);
   const merged = MERGE.mergePayload(syncBase || {}, buildCloudPayload(), remote, tombs);
+  adoptTombs(merged);
   applyCloudData(merged);
   if(pruneOrphanedBillData()) await persistMonthData();
   await persistLocalOnlySilently();
@@ -4764,6 +4778,7 @@ async function fbPushState(){
     const merged = await window.fb.transactState(hid,
       remote => MERGE.mergePayload(base, local, normalizeRemote(remote), tombs));
     // Só aplica no ecrã depois de a escrita estar confirmada.
+    adoptTombs(merged);
     applyCloudData(merged);
     if(pruneOrphanedBillData()) await persistMonthData();
     await persistLocalOnlySilently();
