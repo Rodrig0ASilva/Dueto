@@ -985,6 +985,41 @@ body.dark .menu-item:active { background: rgba(255,255,255,0.1); }
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+body.glass .toast {
+  background: rgba(31,58,46,0.55);
+  backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.45);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 8px 24px rgba(20,16,12,0.2);
+}
+body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255,255,255,0.14); }
+.tab-menu {
+  position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  min-width: 200px; padding: 8px; border-radius: 20px;
+  background: var(--cream); border: 1px solid var(--line); box-shadow: var(--shadow-md);
+  opacity: 0; transform: translateY(10px) scale(0.96); transform-origin: bottom right;
+  pointer-events: none; transition: opacity 0.22s ease, transform 0.28s cubic-bezier(.34,1.56,.64,1);
+  z-index: 60;
+}
+.tab-menu.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.tab-menu-item {
+  display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-radius: 12px;
+  background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer;
+}
+.tab-menu-item { display: flex; align-items: center; gap: 12px; }
+.tab-menu-ico { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.tab-menu-ico svg { width: 20px; height: 20px; display: block; }
+.tab-menu-item.active { background: rgba(31,58,46,0.1); color: var(--vault); }
+body.glass .tab-menu {
+  background: rgba(255,255,255,0.35);
+  backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 10px 30px rgba(20,16,12,0.18);
+}
+body.glass.dark .tab-menu { background: rgba(40,40,52,0.45); border-color: rgba(255,255,255,0.14); }
+body.glass .tab-menu-item.active { background: rgba(255,255,255,0.35); }
+body.glass.dark .tab-menu-item.active { background: rgba(255,255,255,0.12); }
 
 #updateBanner {
   position: fixed;
@@ -1779,6 +1814,13 @@ body.glass.dark .tabbar-inner { background: rgba(40,40,52, min(0.97, calc(0.38 *
 body.dark .tab-ov { color: var(--vault-text, var(--vault-light)); }
 .tab-ov .tab { color: inherit !important; background: none; }
 .tab-layer .tab svg { transition: none; }
+/* Computador: ícone sempre ao lado do nome (também nas camadas de cor) */
+@media (min-width: 860px) {
+  .tabbar-inner > .tab, .tabbar-inner .tab-layer .tab {
+    flex-direction: row !important; justify-content: flex-start !important; align-items: center !important; gap: 10px !important;
+  }
+  .tabbar-inner > .tab svg, .tabbar-inner .tab-layer .tab svg { width: 19px !important; height: 19px !important; flex-shrink: 0; display: block; }
+}
 /* Computador: a camada de cor tem o mesmo título invisível que a barra, para as abas ficarem alinhadas */
 @media (min-width: 860px) {
   .tab-layer::before {
@@ -2136,6 +2178,17 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
     <div class="field" style="margin-top:8px;">
       <div class="theme-color-grid" id="splashBgGrid"></div>
     </div>
+    <div class="section-head" style="margin-top:22px;"><div class="section-title">Barra de abas</div></div>
+    <div class="section-sub" style="margin-bottom:10px;">Escolha a ordem das abas e quantas ficam na barra. As restantes ficam no botão ⋯.</div>
+    <div class="field">
+      <label>Quantas na barra (incluindo o ⋯)</label>
+      <div class="seg" id="tabSlotsSeg">
+        <div class="seg-opt" data-n="4" onclick="setTabSlots(4)">4</div>
+        <div class="seg-opt" data-n="5" onclick="setTabSlots(5)">5</div>
+        <div class="seg-opt" data-n="6" onclick="setTabSlots(6)">6</div>
+      </div>
+    </div>
+    <div id="tabConfigBox" style="margin-top:8px;"></div>
     <div style="height:24px;"></div>
   </div>
 
@@ -2145,7 +2198,7 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
         <div class="screen-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
         </div>
-        <div class="screen-title">Você</div>
+        <div class="screen-title">Ajustes</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;position:relative;">
         <div class="sync-pill" id="syncPill-settings" onclick="manualSync()" title="Toque para sincronizar agora">
@@ -2160,7 +2213,6 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
     <div class="section-head" style="margin-top:6px;"><div class="section-title">Conta</div></div>
     <div id="fbAccountBox" class="section-sub">Carregando…</div>
     <div id="membrosBox"></div>
-    <div id="atalhosTelas"></div>
 
     <!-- PREFERÊNCIAS -->
     <div class="section-head" style="margin-top:24px;"><div class="section-title">Preferências</div></div>
@@ -2410,7 +2462,11 @@ html { background: #F6EFE2; }
     </div>
     <div class="tab" id="tabSettings" onclick="goSettings()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
-      Você
+      Ajustes
+    </div>
+    <div class="tab" id="tabMore" onclick="toggleTabMenu(event)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+      Mais
     </div>
     <div class="tab hidden-tab" id="tabDev" onclick="goDev()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>
@@ -2463,7 +2519,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.1';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.4';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3343,10 +3399,12 @@ function setSyncStatus(state){
 }
 
 // Mesma ordem em que as abas aparecem na barra (o arrasto e a direção do deslize dependem disso)
-const TABS = ['tabMonth','tabGanhos','tabDespesas','tabFeira','tabHome','tabLoans','tabStats','tabPlan','tabSettings','tabDev'];
+const TABS = ['tabMonth','tabGanhos','tabDespesas','tabFeira','tabHome','tabLoans','tabStats','tabPlan','tabSettings','tabDev','tabMore'];
 
 function activateTab(id){
   TABS.forEach(t => document.getElementById(t).classList.toggle('active', t === id));
+  const mo = document.getElementById('tabMore');
+  if(mo) mo.classList.toggle('active', (window.__tabRest || []).includes(id));
   positionTabPill(id);
 }
 // ---------- Gota de vidro (só com o efeito transparente) ----------
@@ -3762,40 +3820,116 @@ function renderPlan(){
     ${linhas || '<div class="empty-note">Escolha o início e o fim da meta para ver os meses.</div>'}
   `;
 }
-function applyTabVisibility(){
-  const show = !!(localSettings && localSettings.showStats);
-  const tab = document.getElementById('tabStats');
-  tab.classList.toggle('hidden-tab', !show);
-  if(!show && document.getElementById('screen-stats').classList.contains('active')){
-    goMonth();
-  }
-
-  const showFeira = !!(localSettings && localSettings.showFeira);
-  const feiraTab = document.getElementById('tabFeira');
-  feiraTab.classList.toggle('hidden-tab', !showFeira);
-  if(!showFeira && document.getElementById('screen-feira').classList.contains('active')){
-    goMonth();
-  }
-  const planTab = document.getElementById('tabPlan');
-  if(planTab) planTab.classList.toggle('hidden-tab', !(localSettings && localSettings.showPlan));
-  if(!(localSettings && localSettings.showPlan) && document.getElementById('screen-plan').classList.contains('active')) goSettings();
-  const devTab = document.getElementById('tabDev');
-  if(devTab) devTab.classList.toggle('hidden-tab', !(localSettings && localSettings.devMode));
-  if(!(localSettings && localSettings.devMode) && document.getElementById('screen-dev').classList.contains('active')) goSettings();
-  ['tabFeira','tabStats','tabPlan'].forEach(id => { const t = document.getElementById(id); if(t) t.classList.add('hidden-tab'); });
-  renderAtalhosTelas();
-  rebuildTabOverlay(); glassRefreshAll(false);
+// ---------- Barra de abas: ordem, quantidade na barra e menu ⋯ ----------
+const TAB_IDS = ['tabMonth','tabGanhos','tabDespesas','tabFeira','tabHome','tabLoans','tabStats','tabPlan','tabSettings','tabDev'];
+const TAB_LABEL = { tabMonth:'Mês', tabGanhos:'Ganhos', tabDespesas:'Despesas', tabFeira:'Feira', tabHome:'Cofres', tabLoans:'Empréstimos', tabStats:'Estatísticas', tabPlan:'Planejamento', tabSettings:'Ajustes', tabDev:'Dev' };
+const TAB_SCREEN = { tabMonth:'screen-month', tabGanhos:'screen-ganhos', tabDespesas:'screen-despesas', tabFeira:'screen-feira', tabHome:'screen-home', tabLoans:'screen-loans', tabStats:'screen-stats', tabPlan:'screen-plan', tabSettings:'screen-settings', tabDev:'screen-dev' };
+function tabEnabled(id){
+  if(id === 'tabFeira') return !!localSettings.showFeira;
+  if(id === 'tabStats') return !!localSettings.showStats;
+  if(id === 'tabPlan')  return !!localSettings.showPlan;
+  if(id === 'tabDev')   return !!localSettings.devMode;
+  return true;
 }
-// Telas extra (Feira, Estatísticas, Planejamento) aparecem em Você quando estão ligadas, para não sobrecarregar a barra.
-function renderAtalhosTelas(){
-  const box = document.getElementById('atalhosTelas'); if(!box) return;
-  const itens = [];
-  if(localSettings && localSettings.showFeira) itens.push(['Feira','tabFeira']);
-  if(localSettings && localSettings.showStats) itens.push(['Estatísticas','tabStats']);
-  if(localSettings && localSettings.showPlan) itens.push(['Planejamento','tabPlan']);
-  if(!itens.length){ box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="section-head" style="margin-top:20px;"><div class="section-title">Mais telas</div></div>` +
-    itens.map(([nome, id]) => `<button onclick="document.getElementById('${id}').click()" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0;padding:14px;border-radius:var(--r-md);border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-align:left;">${nome}<span style="font-size:20px;color:var(--text-muted);">›</span></button>`).join('');
+function tabOrdemAtual(){
+  const ord = (localSettings.tabOrder || []).filter(id => TAB_IDS.includes(id));
+  TAB_IDS.forEach(id => { if(!ord.includes(id)) ord.push(id); });
+  return ord;
+}
+function tabsAtivasOrdem(){ return tabOrdemAtual().filter(tabEnabled); }
+function tabSlotsAtual(){ return Math.min(6, Math.max(4, Number(localSettings.tabSlots) || 6)); }
+function layoutTabs(){
+  const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
+  const ativas = tabsAtivasOrdem();
+  const desktop = window.matchMedia && matchMedia('(min-width: 860px)').matches;
+  const overflow = !desktop && ativas.length > tabSlotsAtual();
+  const direct = overflow ? ativas.slice(0, tabSlotsAtual() - 1) : ativas;
+  const rest = overflow ? ativas.slice(tabSlotsAtual() - 1) : [];
+  window.__tabRest = rest;
+  const more = document.getElementById('tabMore');
+  tabOrdemAtual().forEach(id => {
+    const el = document.getElementById(id); if(!el) return;
+    el.classList.toggle('hidden-tab', !direct.includes(id));
+    if(more) bar.insertBefore(el, more);
+  });
+  if(more){
+    more.classList.toggle('hidden-tab', !overflow);
+    more.classList.toggle('active', rest.some(id => { const e = document.getElementById(id); return e && e.classList.contains('active'); }));
+  }
+  renderTabMenu(rest);
+  rebuildTabOverlay();
+  glassRefreshAll(false);
+}
+function renderTabMenu(rest){
+  let m = document.getElementById('tabMenu');
+  if(!m){
+    m = document.createElement('div');
+    m.id = 'tabMenu'; m.className = 'tab-menu';
+    m.addEventListener('click', e => e.stopPropagation());
+    document.body.appendChild(m);
+  }
+  m.innerHTML = rest.map(id => {
+    const e = document.getElementById(id);
+    const ativo = e && e.classList.contains('active');
+    const ico = e && e.querySelector('svg') ? e.querySelector('svg').outerHTML : '';
+    return `<button class="tab-menu-item ${ativo ? 'active' : ''}" onclick="abrirDoMenuTabs('${id}')"><span class="tab-menu-ico">${ico}</span><span>${TAB_LABEL[id]}</span></button>`;
+  }).join('');
+}
+function toggleTabMenu(e){
+  if(e) e.stopPropagation();
+  const m = document.getElementById('tabMenu'); if(!m) return;
+  if(!(window.__tabRest || []).length) return;
+  m.classList.toggle('show');
+}
+function fecharTabMenu(){ const m = document.getElementById('tabMenu'); if(m) m.classList.remove('show'); }
+function abrirDoMenuTabs(id){
+  fecharTabMenu();
+  const el = document.getElementById(id); if(el) el.click();
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('#tabMenu') && !e.target.closest('#tabMore')) fecharTabMenu();
+});
+window.addEventListener('resize', () => layoutTabs());
+function applyTabVisibility(){
+  ['tabFeira','tabStats','tabPlan','tabDev'].forEach(id => {
+    const sc = document.getElementById(TAB_SCREEN[id]);
+    if(!tabEnabled(id) && sc && sc.classList.contains('active')) goMonth();
+  });
+  layoutTabs();
+  renderTabConfig();
+}
+function renderTabConfig(){
+  const box = document.getElementById('tabConfigBox'); if(!box) return;
+  document.querySelectorAll('#tabSlotsSeg .seg-opt').forEach(el => el.classList.toggle('active', Number(el.dataset.n) === tabSlotsAtual()));
+  const ord = tabOrdemAtual();
+  const rest = window.__tabRest || [];
+  box.innerHTML = ord.map((id, i) => {
+    const on = tabEnabled(id);
+    const local = !on ? 'desativada' : (rest.includes(id) ? 'no menu ⋯' : 'na barra');
+    const cor = !on ? 'var(--text-faint)' : (rest.includes(id) ? 'var(--brass)' : 'var(--vault-light)');
+    return `<div class="switch-row" style="opacity:${on ? 1 : 0.5};">
+      <div class="switch-row-text">
+        <div class="switch-row-title">${TAB_LABEL[id]}</div>
+        <div class="switch-row-sub" style="color:${cor};font-weight:700;">${local}</div>
+      </div>
+      <button onclick="moverAba('${id}',-1)" ${i === 0 ? 'disabled' : ''} style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;">↑</button>
+      <button onclick="moverAba('${id}',1)" ${i === ord.length - 1 ? 'disabled' : ''} style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;margin-left:6px;">↓</button>
+    </div>`;
+  }).join('');
+}
+async function moverAba(id, dir){
+  const ord = tabOrdemAtual();
+  const i = ord.indexOf(id), j = i + dir;
+  if(i < 0 || j < 0 || j >= ord.length) return;
+  [ord[i], ord[j]] = [ord[j], ord[i]];
+  localSettings.tabOrder = ord;
+  await persistLocalSettings();
+  applyTabVisibility();
+}
+async function setTabSlots(n){
+  localSettings.tabSlots = Math.min(6, Math.max(4, Number(n) || 6));
+  await persistLocalSettings();
+  applyTabVisibility();
 }
 async function toggleStatsTab(){
   localSettings.showStats = !localSettings.showStats;
@@ -7479,6 +7613,7 @@ function renderMonthSummary(entry, totalIncome){
       <div class="ms-value">${fmt(Math.abs(sobra))}</div>
     </div>`;
 }
+let toastTimer = null;
 function showToast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
