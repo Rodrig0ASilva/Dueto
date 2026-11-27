@@ -1779,6 +1779,13 @@ body.glass.dark .tabbar-inner { background: rgba(40,40,52, min(0.97, calc(0.38 *
 body.dark .tab-ov { color: var(--vault-text, var(--vault-light)); }
 .tab-ov .tab { color: inherit !important; background: none; }
 .tab-layer .tab svg { transition: none; }
+/* Computador: a camada de cor tem o mesmo título invisível que a barra, para as abas ficarem alinhadas */
+@media (min-width: 860px) {
+  .tab-layer::before {
+    content: 'Dueto'; visibility: hidden; display: block;
+    padding: 8px 12px 16px; font-family: 'Fraunces', serif; font-weight: 600; font-size: var(--text-xl);
+  }
+}
 body.glass .tabbar-inner > .glass-pill { border-radius: var(--tab-inner); }
 html.soft-change .glass-pill {
   transition: left 0.38s cubic-bezier(.34,1.56,.64,1), top 0.38s cubic-bezier(.34,1.56,.64,1),
@@ -2428,7 +2435,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.5';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.8';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2793,6 +2800,29 @@ function dropTombs(dict, ids){
   const out={...dict}; ids.forEach(id=>{ delete out[id]; }); return out;
 }
 // Payload completo (formato dicionário por ID).
+// Renda por pessoa e fonte: cada campo fica com o valor alterado por último (incomeTs).
+// Evita que um aparelho com um mês vazio (zeros) apague o que o outro registou.
+function mergeIncome(out, local, remote){
+  const FIELDS = [['a','fisico'],['a','vale'],['a','conta'],['b','fisico'],['b','vale'],['b','conta']];
+  out.monthData = out.monthData || {};
+  const LM = local.monthData || {}, RM = remote.monthData || {};
+  new Set([...Object.keys(LM), ...Object.keys(RM)]).forEach(k => {
+    const L = LM[k], R = RM[k];
+    if(!L && !R) return;
+    const t = out.monthData[k] || (out.monthData[k] = {});
+    t.income = t.income || { a:{}, b:{} };
+    t.incomeTs = t.incomeTs || {};
+    FIELDS.forEach(([w,s]) => {
+      const key = w + '.' + s;
+      const lt = (L && L.incomeTs && L.incomeTs[key]) || 0;
+      const rt = (R && R.incomeTs && R.incomeTs[key]) || 0;
+      const src = rt > lt ? R : L;
+      const val = src && src.income && src.income[w] ? src.income[w][s] : undefined;
+      if(val !== undefined){ t.income[w] = t.income[w] || {}; t.income[w][s] = val; }
+      if(lt || rt) t.incomeTs[key] = Math.max(lt, rt);
+    });
+  });
+}
 function mergePayload(base, local, remote, tombs){
   base=base||{}; remote=remote||{};
   const out={};
@@ -2804,6 +2834,7 @@ function mergePayload(base, local, remote, tombs){
   out.txns=dropTombs(out.txns,t.txns);
   out.loans=dropTombs(out.loans,t.loans);
   out.bills=dropTombs(out.bills,t.bills);
+  mergeIncome(out, local, remote);
   out.schemaVersion=local.schemaVersion||remote.schemaVersion;
   return out;
 }
@@ -4965,6 +4996,7 @@ async function toggleDevMode(){
 // ---------- Recalcular saldos a partir dos movimentos (Modo Dev) ----------
 // Pagamentos para a conta principal não entram no cofre (o dinheiro não fica no cofre).
 function movimentoEntraNoCofre(t){
+  if(t.historico) return false;
   return !(t.type === 'pagamento' && /conta principal/i.test(t.note || ''));
 }
 // Fonte de verdade do saldo: os movimentos. O campo v.balance é só uma cópia,
@@ -5140,25 +5172,49 @@ async function devDeleteSelectedTxns(){
 }
 function devOpenEditLoans(){
   if(!localSettings.devMode){ showToast('Ative o Modo Dev primeiro'); return; }
-  const open = loans.filter(l=>l.remaining>0);
-  if(open.length===0){ showToast('Nenhum empréstimo em aberto'); return; }
+  const lista = [...loans].sort((a,b) => (a.ts||0) - (b.ts||0));
+  if(lista.length === 0){ showToast('Nenhum empréstimo'); return; }
+  const cofres = vaults.filter(v => !isTemporaryVault(v));
+  const campo = (rotulo, inner) => `<div class="field"><label>${rotulo}</label>${inner}</div>`;
   openSheet(`
-    ${sheetHeader(`🛠️ Dev — Editar empréstimos`)}
-    <div class="sheet-sub">Ajuste o valor restante de cada empréstimo em aberto.</div>
-    ${open.map(l => `
-      <div class="field">
-        <label>${escapeHtml(l.note||'Empréstimo')} — ${l.paidInstallments}/${l.installments} parcelas</label>
-        <div class="field-money"><input type="number" class="dev-loan-input" data-id="${l.id}" value="${l.remaining.toFixed(2)}" inputmode="decimal" /></div>
+    ${sheetHeader('🛠️ Dev — Editar empréstimos')}
+    <div class="sheet-sub">Corrija qualquer campo de cada empréstimo. Use com cuidado.</div>
+    <div style="max-height:60vh;overflow-y:auto;padding-right:4px;">
+    ${lista.map(l => `
+      <div class="chart-box dev-loan" data-id="${l.id}" style="margin-bottom:12px;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:10px;">${escapeHtml(l.note || 'Empréstimo')} <span style="color:var(--text-muted);font-weight:500;">· ${l.paidInstallments}/${l.installments} parcelas</span></div>
+        ${campo('Nome / motivo', `<input type="text" data-f="note" value="${escapeHtml(l.note || '')}" />`)}
+        ${campo('Quem deve', `<select data-f="who"><option value="a" ${l.who === 'a' ? 'selected' : ''}>${escapeHtml(whoLabel('a'))}</option><option value="b" ${l.who === 'b' ? 'selected' : ''}>${escapeHtml(whoLabel('b'))}</option></select>`)}
+        ${campo('Cofre que recebe as parcelas', `<select data-f="vaultId">${cofres.map(v => `<option value="${v.id}" ${v.id === l.vaultId ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}</select>`)}
+        ${campo('Valor total (€)', `<div class="field-money"><input type="number" step="0.01" inputmode="decimal" data-f="total" value="${(l.total || 0).toFixed(2)}" /></div>`)}
+        ${campo('Valor restante (€)', `<div class="field-money"><input type="number" step="0.01" inputmode="decimal" data-f="remaining" value="${(l.remaining || 0).toFixed(2)}" /></div>`)}
+        ${campo('Parcelas no total', `<input type="number" min="1" step="1" inputmode="numeric" data-f="installments" value="${l.installments || 1}" />`)}
+        ${campo('Parcelas já pagas', `<input type="number" min="0" step="1" inputmode="numeric" data-f="paidInstallments" value="${l.paidInstallments || 0}" />`)}
+        ${campo('Mês de início (AAAA-MM, vazio = próximo mês)', `<input type="text" data-f="startMonthKey" value="${l.startMonthKey || ''}" placeholder="2026-12" />`)}
       </div>`).join('')}
+    </div>
     <button class="btn btn-primary" onclick="devSaveLoans()">Salvar</button>
     <button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>
   `);
 }
 async function devSaveLoans(){
-  document.querySelectorAll('.dev-loan-input').forEach(inp => {
-    const l = loans.find(x=>x.id===inp.dataset.id);
-    if(l){ l.remaining = Math.max(0, parseFloat(inp.value)||0); if(l.remaining===0) l.paidInstallments=l.installments; }
+  let erro = null;
+  document.querySelectorAll('.dev-loan').forEach(box => {
+    const l = loans.find(x => x.id === box.dataset.id); if(!l) return;
+    const g = f => box.querySelector(`[data-f="${f}"]`).value;
+    const start = g('startMonthKey').trim();
+    if(start && !/^\d{4}-\d{2}$/.test(start)){ erro = 'Mês de início deve ser AAAA-MM'; return; }
+    const installments = Math.max(1, parseInt(g('installments')) || 1);
+    const paid = Math.min(installments, Math.max(0, parseInt(g('paidInstallments')) || 0));
+    const remaining = Math.max(0, round2(parseFloat(g('remaining')) || 0));
+    Object.assign(l, {
+      note: g('note').trim(), who: g('who'), vaultId: g('vaultId'),
+      total: Math.max(0, round2(parseFloat(g('total')) || 0)),
+      remaining, installments, paidInstallments: remaining === 0 ? installments : paid,
+      startMonthKey: start || null
+    });
   });
+  if(erro){ showToast(erro); return; }
   await persistLoans(); closeSheet(); showToast('Empréstimos atualizados'); renderLoans(); renderAll();
 }
 function devExportData(){
@@ -5198,6 +5254,7 @@ async function devSaveMonthData(){
   entry.income.b.fisico = parseFloat(document.getElementById('dmi-b-fisico').value)||0;
   entry.income.b.vale   = parseFloat(document.getElementById('dmi-b-vale').value)||0;
   entry.income.b.conta  = parseFloat(document.getElementById('dmi-b-conta').value)||0;
+  [['a','fisico'],['a','vale'],['a','conta'],['b','fisico'],['b','vale'],['b','conta']].forEach(([w,s]) => touchIncomeField(entry, w, s));
   entry.vaultTransfers.fisico = parseFloat(document.getElementById('dmi-vt-fisico').value)||0;
   entry.vaultTransfers.conta  = parseFloat(document.getElementById('dmi-vt-conta').value)||0;
   await persistMonthData(); closeSheet(); showToast('Dados do mês atualizados'); renderMonth();
@@ -5946,24 +6003,72 @@ async function confirmAdvancePayment(loanId){
 
 function confirmDeleteVaultSheet(){
   const v = vaults.find(x=>x.id===currentVaultId); if(!v) return;
+  const abertos = loans.filter(l => l.vaultId === v.id && l.remaining > 0);
+  const outros  = vaults.filter(x => x.id !== v.id && !isTemporaryVault(x));
+  if(abertos.length && outros.length === 0){
+    openSheet(`
+      ${sheetHeader('Não é possível excluir')}
+      <div class="sheet-sub">"${escapeHtml(v.name)}" tem ${abertos.length} empréstimo(s) em aberto e não há outro cofre para os receber. Crie outro cofre primeiro.</div>
+      <button class="btn btn-ghost" onclick="closeSheet()">Fechar</button>`);
+    return;
+  }
+  const escolha = abertos.length ? `
+    <div class="sheet-sub">Este cofre tem ${abertos.length} empréstimo(s) em aberto. Escolha o cofre que passa a receber as parcelas:</div>
+    <div class="field"><select id="delLoanTarget">${outros.map(x => `<option value="${x.id}">${escapeHtml(x.emoji || '🏦')} ${escapeHtml(x.name)}</option>`).join('')}</select></div>` : '';
   openSheet(`
     ${sheetHeader('Excluir cofre?')}
     <div class="sheet-sub">Excluir "${escapeHtml(v.name)}"? O histórico dele também será removido. Essa ação não pode ser desfeita.</div>
-    <button class="btn btn-primary danger" onclick="deleteVaultConfirmed()">Excluir cofre</button>
+    ${escolha}
+    <button class="btn btn-primary danger" onclick="deleteVaultConfirmed()">${abertos.length ? 'Mover empréstimos e excluir' : 'Excluir cofre'}</button>
     <button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>
   `);
 }
 async function deleteVaultConfirmed(){
   const v = vaults.find(x=>x.id===currentVaultId); if(!v) return;
+  const abertos = loans.filter(l => l.vaultId === v.id && l.remaining > 0);
+  const movidos = new Set(abertos.map(l => l.id));
+  let targetId = null;
+  if(abertos.length){
+    targetId = document.getElementById('delLoanTarget')?.value;
+    if(!targetId){ showToast('Escolha um cofre para os empréstimos'); return; }
+  }
+  // Movimentos de empréstimos em aberto mantêm-se no histórico do cofre escolhido, sem alterar o saldo dele.
+  const removidos = txns.filter(t => t.vaultId === v.id && !(t.loanId && movidos.has(t.loanId))).map(t => t.id);
   markDeleted('vaults',[v.id]);
-  markDeleted('txns', txns.filter(t=>t.vaultId===v.id).map(t=>t.id));
-  markDeleted('loans', loans.filter(l=>l.vaultId===v.id).map(l=>l.id));
-  vaults = vaults.filter(x=>x.id!==v.id);
-  txns   = txns.filter(t=>t.vaultId!==v.id);
-  loans  = loans.filter(l=>l.vaultId!==v.id);
+  markDeleted('txns', removidos);
+  markDeleted('loans', loans.filter(l => l.vaultId === v.id && !movidos.has(l.id)).map(l => l.id));
+  vaults = vaults.filter(x => x.id !== v.id);
+  txns = txns.filter(t => !removidos.includes(t.id)).map(t =>
+    (t.vaultId === v.id && t.loanId && movidos.has(t.loanId)) ? { ...t, vaultId: targetId, historico: true } : t);
+  loans = loans.filter(l => !(l.vaultId === v.id && !movidos.has(l.id)))
+    .map(l => movidos.has(l.id) ? { ...l, vaultId: targetId } : l);
   await persistVaults(); await persistTxns(); await persistLoans();
   closeSheet();
-  showToast('Cofre excluído'); goHome();
+  showToast(abertos.length ? 'Cofre excluído · empréstimos movidos' : 'Cofre excluído'); goHome();
+}
+
+// Muda o cofre que recebe as parcelas de um empréstimo (o histórico do cofre antigo fica como está).
+function openMoveLoanSheet(loanId){
+  if(readOnlyGuard()) return;
+  const l = loans.find(x => x.id === loanId); if(!l) return;
+  const atual = vaults.find(x => x.id === l.vaultId);
+  const outros = vaults.filter(x => x.id !== l.vaultId && !isTemporaryVault(x));
+  if(!outros.length){ showToast('Crie outro cofre primeiro'); return; }
+  openSheet(`
+    ${sheetHeader('Mudar cofre do empréstimo')}
+    <div class="sheet-sub">"${escapeHtml(l.note || 'Empréstimo')}" recebe as parcelas em ${atual ? escapeHtml(atual.name) : 'um cofre removido'}. Escolha o cofre que passa a receber.</div>
+    <div class="field"><select id="moveLoanTarget">${outros.map(x => `<option value="${x.id}">${escapeHtml(x.emoji || '🏦')} ${escapeHtml(x.name)}</option>`).join('')}</select></div>
+    <button class="btn btn-primary" onclick="confirmMoveLoan('${l.id}')">Mudar de cofre</button>
+    <button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>
+  `);
+}
+async function confirmMoveLoan(loanId){
+  const target = document.getElementById('moveLoanTarget')?.value;
+  const l = loans.find(x => x.id === loanId);
+  if(!l || !target) return;
+  l.vaultId = target;
+  await persistLoans();
+  closeSheet(); renderAll(); showToast('Empréstimo passa para o novo cofre');
 }
 
 // Animação de troca de conteúdo (Corrida+ 0.167)
@@ -6210,6 +6315,7 @@ function renderLoans(){
             <div class="loan-mini-btn pay" onclick="event.stopPropagation(); openPayInstallment('${l.id}')">Quitar</div>
             <div class="loan-mini-btn" onclick="event.stopPropagation(); openAdvancePaymentSheet('${l.id}')">Adiantar</div>
             <div class="loan-mini-btn" onclick="event.stopPropagation(); openPostponeLoanSheet('${l.id}')">Adiar</div>
+            <div class="loan-mini-btn" onclick="event.stopPropagation(); openMoveLoanSheet('${l.id}')">Cofre</div>
             <div class="loan-mini-btn" onclick="event.stopPropagation(); openEditInstallmentsSheet('${l.id}')">Parcelas</div>
           </div>
         </div>`;
