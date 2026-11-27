@@ -2012,7 +2012,7 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
       </div>
       <div class="loans-box" id="billsBox" style="padding:4px 14px;"></div>
       <div class="add-dashed-btn" onclick="openNewBillSheet()" style="margin-top:8px;margin-bottom: 20px;">
-        <span>＋</span> Adicionar conta
+        <span>＋</span> Adicionar despesa
       </div>
 
       <div class="month-summary" id="monthSummary"></div>
@@ -2442,7 +2442,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.12';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.14';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -6821,8 +6821,8 @@ async function deleteBill(billId){
 
 function openNewBillSheet(){
   openSheet(`
-    ${sheetHeader(`Nova conta / despesa`)}
-    <div class="sheet-sub">Cadastre uma despesa fixa ou variável.</div>
+    ${sheetHeader(`Nova despesa`)}
+    <div class="sheet-sub">Registe uma despesa do mês. Se for fixa, pode repetir nos meses seguintes.</div>
     <div class="field"><label>Nome da despesa</label><input type="text" id="newBillName" placeholder="ex: Aluguel, Feira, Transferência" maxlength="30" /></div>
     <div class="field">
       <label>Destino do dinheiro (opcional)</label>
@@ -6834,16 +6834,16 @@ function openNewBillSheet(){
     <div class="field">
       <label>Tipo</label>
       <div class="seg" id="billKindSeg">
-        <div class="seg-opt active" data-k="fixa" onclick="pickBillKind('fixa')">Fixa</div>
-        <div class="seg-opt" data-k="variavel" onclick="pickBillKind('variavel')">Variável</div>
+        <div class="seg-opt" data-k="fixa" onclick="pickBillKind('fixa')">Fixa</div>
+        <div class="seg-opt active" data-k="variavel" onclick="pickBillKind('variavel')">Variável</div>
       </div>
     </div>
-    <div class="field"><label id="billAmountLabel">Valor (repete todo mês)</label><div class="field-money"><input type="number" id="newBillAmount" placeholder="0,00" inputmode="decimal" /></div></div>
+    <div class="field"><label id="billAmountLabel">Valor estimado para este mês</label><div class="field-money"><input type="number" id="newBillAmount" placeholder="0,00" inputmode="decimal" /></div></div>
     <div class="field">
       <label>Repetir</label>
       <div class="seg" id="billDurationSeg">
-        <div class="seg-opt active" data-d="all" onclick="pickBillDuration('all')">Todos os meses</div>
-        <div class="seg-opt" data-d="once" onclick="pickBillDuration('once')">Só este mês</div>
+        <div class="seg-opt" data-d="all" onclick="pickBillDuration('all')">Todos os meses</div>
+        <div class="seg-opt active" data-d="once" onclick="pickBillDuration('once')">Só este mês</div>
         <div class="seg-opt" data-d="n" onclick="pickBillDuration('n')">Por X meses</div>
       </div>
       <div class="field-money" id="billDurationCountWrap" style="display:none; margin-top:8px;">
@@ -6853,8 +6853,8 @@ function openNewBillSheet(){
     <button class="btn btn-primary" onclick="createBill()">Adicionar despesa</button>
     <button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>
   `);
-  window._pendingBillDuration = 'all';
-  window._pendingBillKind = 'fixa';
+  window._pendingBillDuration = 'once';
+  window._pendingBillKind = 'variavel';
 }
 function pickBillKind(k){
   window._pendingBillKind = k;
@@ -6982,37 +6982,13 @@ function openPayBillSheet(billId){
   const b      = bills.find(x=>x.id===billId); if(!b) return;
   const entry  = ensureMonthEntry(currentMonthKey);
   const amount = billAmount(entry, b);
-
-
-  const sources   = ['conta','vale','fisico'];
-  const available = sources.map(src => ({ key: src, balance: Math.max(0, remainingBySource(entry, src)) }));
-  const suggestion = { conta:0, vale:0, fisico:0 };
-  let remaining = amount;
-  sources.forEach(src => {
-    const bal = available.find(x=>x.key===src).balance;
-    suggestion[src] = Math.min(remaining, bal);
-    remaining -= suggestion[src];
-  });
+  // Só regista que a conta foi paga (não pergunta de onde saiu o dinheiro).
   openSheet(`
-    ${sheetHeader(`Pagar ${escapeHtml(b.name)}`)}
-    <div class="sheet-sub">Valor: <b>${fmt(amount)}</b>. De onde vai sair esse dinheiro?</div>
-    ${available.map(src => {
-      const source = MONEY_SOURCES.find(x=>x.key===src.key);
-      return `
-      <div class="split-row ${suggestion[src.key]>0?'suggested':''}">
-        <div class="split-emoji">${source.emoji}</div>
-        <div class="split-info">
-          <div class="split-source-name">${source.label}</div>
-          <div class="split-source-sub">resta ${fmt(src.balance)} livre</div>
-        </div>
-        <div class="field-money"><input type="number" class="split-input" data-source="${src.key}" inputmode="decimal" value="${suggestion[src.key] || ''}" oninput="updateSplitTotal(${amount})" /></div>
-      </div>`;
-    }).join('')}
-    <div class="split-total-row" id="splitTotalRow"></div>
-    <button class="btn btn-primary" onclick="confirmPayBill('${billId}', ${amount})">Confirmar pagamento</button>
+    ${sheetHeader(`Marcar como paga`)}
+    <div class="sheet-sub">"${escapeHtml(b.name)}" · <b>${fmt(amount)}</b>. Serve só para lembrar que já foi paga.</div>
+    <button class="btn btn-primary" onclick="confirmPayBill('${billId}', ${amount})">Confirmar</button>
     <button class="btn btn-ghost" onclick="closeSheet()">Cancelar</button>
   `);
-  updateSplitTotal(amount);
 }
 function updateSplitTotal(amount){
   let total = 0;
@@ -7024,11 +7000,8 @@ function updateSplitTotal(amount){
   else               { row.className = 'split-total-row unbalanced'; row.innerHTML = `<div>Passou do valor em</div><div>${fmt(Math.abs(diff))}</div>`; }
 }
 async function confirmPayBill(billId, amount){
+  // Sem origem do dinheiro: o registo só marca a conta como paga.
   const split = { fisico:0, vale:0, conta:0 };
-  document.querySelectorAll('.split-input').forEach(i => { split[i.dataset.source] = parseFloat(i.value) || 0; });
-  if(Math.round((split.fisico+split.vale+split.conta)*100)/100 !== Math.round(amount*100)/100){
-    if(!confirm('A divisão não bate com o valor. Confirmar assim mesmo?')) return;
-  }
   const entry = ensureMonthEntry(currentMonthKey);
   entry.billsPaid[billId] = split;
   const b = bills.find(x=>x.id===billId);
