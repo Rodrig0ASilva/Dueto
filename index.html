@@ -2173,6 +2173,13 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
     </div>
     <div class="switch-row">
       <div class="switch-row-text">
+        <div class="switch-row-title">Aba Feira</div>
+        <div class="switch-row-sub">Registe os gastos da feira num cofre próprio. Desligada por padrão.</div>
+      </div>
+      <div class="switch" id="feiraToggle" onclick="toggleFeiraTab()"></div>
+    </div>
+    <div class="switch-row">
+      <div class="switch-row-text">
         <div class="switch-row-title">Aba Planejamento</div>
         <div class="switch-row-sub">Planeie os ganhos e gastos dos próximos meses e veja quanto vai juntar até uma data.</div>
       </div>
@@ -2435,7 +2442,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.11';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.12';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3560,6 +3567,12 @@ function goLoans(){
   renderLoans();
 }
 // ---------- Planejamento: ganhos e gastos previstos por mês + meta até uma data ----------
+async function toggleFeiraTab(){
+  localSettings.showFeira = !localSettings.showFeira;
+  await persistLocalSettings();
+  applyTabVisibility();
+  renderSettings();
+}
 async function togglePlanTab(){
   localSettings.showPlan = !localSettings.showPlan;
   await persistLocalSettings();
@@ -3682,7 +3695,7 @@ function applyTabVisibility(){
     goMonth();
   }
 
-  const showFeira = true;
+  const showFeira = !!(localSettings && localSettings.showFeira);
   const feiraTab = document.getElementById('tabFeira');
   feiraTab.classList.toggle('hidden-tab', !showFeira);
   if(!showFeira && document.getElementById('screen-feira').classList.contains('active')){
@@ -4470,6 +4483,7 @@ function testarIndex2(){
 function renderSettings(){
   renderMembros();
   const pt = document.getElementById('planToggle'); if(pt) pt.className = 'switch' + (localSettings.showPlan ? ' on' : '');
+  const ft = document.getElementById('feiraToggle'); if(ft) ft.className = 'switch' + (localSettings.showFeira ? ' on' : '');
   const dRow = document.getElementById('devSwitchRow');
   if(dRow) dRow.style.display = (localSettings && (localSettings.devUnlocked || localSettings.devMode)) ? '' : 'none';
   atualizarBotaoVersao();
