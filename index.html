@@ -995,13 +995,15 @@ body.glass .toast {
 body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255,255,255,0.14); }
 .tab-menu {
   position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  min-width: 200px; padding: 8px; border-radius: 20px;
+  min-width: 200px; padding: 8px; border-radius: 22px;
   background: var(--cream); border: 1px solid var(--line); box-shadow: var(--shadow-md);
-  opacity: 0; transform: translateY(10px) scale(0.96); transform-origin: bottom right;
-  pointer-events: none; transition: opacity 0.22s ease, transform 0.28s cubic-bezier(.34,1.56,.64,1);
+  opacity: 0; pointer-events: none; transform-origin: bottom right;
   z-index: 60;
 }
-.tab-menu.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.tab-menu.show { opacity: 1; pointer-events: auto; animation: tabMenuIn 0.44s cubic-bezier(.34,1.56,.64,1) both; }
+.tab-menu.closing { opacity: 0; pointer-events: none; animation: tabMenuOut 0.22s ease both; }
+@keyframes tabMenuIn { from { opacity: 0; transform: translate(14px,14px) scale(0.55); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tabMenuOut { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translate(12px,12px) scale(0.75); filter: blur(8px); } }
 .tab-menu-item {
   display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-radius: 12px;
   background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer;
@@ -1009,17 +1011,22 @@ body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255
 .tab-menu-item { display: flex; align-items: center; gap: 12px; }
 .tab-menu-ico { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .tab-menu-ico svg { width: 20px; height: 20px; display: block; }
-.tab-menu-item.active { background: rgba(31,58,46,0.1); color: var(--vault); }
+.tab-menu-item { color: var(--ink) !important; }
+.tab-menu-item.active { background: rgba(31,58,46,0.14); color: var(--ink) !important; font-weight: 800; }
 body.glass .tab-menu {
-  background: rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.7);
   backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
   -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
   border: 1px solid rgba(255,255,255,0.55);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 10px 30px rgba(20,16,12,0.18);
 }
-body.glass.dark .tab-menu { background: rgba(40,40,52,0.45); border-color: rgba(255,255,255,0.14); }
+body.glass.dark .tab-menu { background: rgba(28,28,36,0.8); border-color: rgba(255,255,255,0.16); }
+body.dark .tab-menu { background: #1E1E26; }
+body.dark .tab-menu-item.active { background: rgba(255,255,255,0.16); }
 body.glass .tab-menu-item.active { background: rgba(255,255,255,0.35); }
-body.glass.dark .tab-menu-item.active { background: rgba(255,255,255,0.12); }
+body.glass.dark .tab-menu-item.active { background: rgba(255,255,255,0.18); }
+body.dark .tab { color: rgba(245,242,236,0.84); }
+body.dark .tab.active { color: var(--vault-text, var(--vault-light)); }
 
 #updateBanner {
   position: fixed;
@@ -2519,7 +2526,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.4';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.5';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3405,7 +3412,7 @@ function activateTab(id){
   TABS.forEach(t => document.getElementById(t).classList.toggle('active', t === id));
   const mo = document.getElementById('tabMore');
   if(mo) mo.classList.toggle('active', (window.__tabRest || []).includes(id));
-  positionTabPill(id);
+  reposicionarGota(true);
 }
 // ---------- Gota de vidro (só com o efeito transparente) ----------
 // Serve a barra de abas e todos os seletores (.seg): desliza até à opção ativa,
@@ -3879,9 +3886,23 @@ function toggleTabMenu(e){
   if(e) e.stopPropagation();
   const m = document.getElementById('tabMenu'); if(!m) return;
   if(!(window.__tabRest || []).length) return;
-  m.classList.toggle('show');
+  if(m.classList.contains('show')){ fecharTabMenu(); return; }
+  m.classList.remove('closing'); m.classList.add('show');
+  const bar = document.querySelector('.tabbar-inner');
+  glassPlace(bar, document.getElementById('tabMore'), true);
 }
-function fecharTabMenu(){ const m = document.getElementById('tabMenu'); if(m) m.classList.remove('show'); }
+function reposicionarGota(animar){
+  const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
+  const act = TABS.map(id => document.getElementById(id)).find(el => el && el.classList.contains('active') && !el.classList.contains('hidden-tab'));
+  glassPlace(bar, act || document.getElementById('tabMore'), animar);
+}
+function fecharTabMenu(){
+  const m = document.getElementById('tabMenu');
+  if(!m || !m.classList.contains('show')) return;
+  m.classList.remove('show'); m.classList.add('closing');
+  setTimeout(() => m.classList.remove('closing'), 220);
+  reposicionarGota(true);
+}
 function abrirDoMenuTabs(id){
   fecharTabMenu();
   const el = document.getElementById(id); if(el) el.click();
