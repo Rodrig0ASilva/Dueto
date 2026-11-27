@@ -2160,6 +2160,7 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
     <div class="section-head" style="margin-top:6px;"><div class="section-title">Conta</div></div>
     <div id="fbAccountBox" class="section-sub">Carregando…</div>
     <div id="membrosBox"></div>
+    <div id="atalhosTelas"></div>
 
     <!-- PREFERÊNCIAS -->
     <div class="section-head" style="margin-top:24px;"><div class="section-title">Preferências</div></div>
@@ -2462,7 +2463,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.19';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.1';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2922,6 +2923,52 @@ function normalizeRemote(d){
     loans: arrToDict(dictToArr(d.loans)), bills: arrToDict(dictToArr(d.bills)),
     monthData: d.monthData || {}, names: d.names || {}, appSettings: d.appSettings || {}, tombs: d.tombs || {} };
 }
+// ---------------------------------------------------------------
+// ARQUIVO: meses com mais de 12 meses saem do documento do casal e ficam num bloco comprimido (gzip).
+// O aparelho tem sempre o histórico completo; ao ler, o bloco é descompactado e juntado aos dados recentes.
+// ---------------------------------------------------------------
+const ARQUIVO_MESES = 12;
+function arquivoCutoffKey(){
+  const d = new Date(); d.setMonth(d.getMonth() - ARQUIVO_MESES);
+  return monthKeyFor(d);
+}
+function bytesParaB64(bytes){ let s = ''; bytes.forEach(b => { s += String.fromCharCode(b); }); return btoa(s); }
+async function gzipJSON(obj){
+  const stream = new Blob([new TextEncoder().encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream('gzip'));
+  return bytesParaB64(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+async function gunzipJSON(b64){
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Response(stream).arrayBuffer())));
+}
+// Nuvem → completo: junta o bloco arquivado aos dados recentes.
+async function expandirRemoto(d){
+  if(!d || !d.arquivo) return d;
+  if(!window.CompressionStream){ logSyncEvent('error', 'Este navegador não consegue ler o arquivo do casal', ''); return d; }
+  const arq = await gunzipJSON(d.arquivo.ct);
+  const out = { ...d,
+    txns: { ...(arq.txns || {}), ...arrToDict(dictToArr(d.txns)) },
+    monthData: { ...(arq.monthData || {}), ...(d.monthData || {}) } };
+  delete out.arquivo;
+  return out;
+}
+// Completo → nuvem: meses antigos saem do documento e vão para o bloco comprimido.
+async function compactarPayload(p){
+  if(!window.CompressionStream) return p;
+  const cut = arquivoCutoffKey();
+  const arqTx = {}, keepTx = {}, arqMD = {}, keepMD = {};
+  Object.entries(p.txns || {}).forEach(([id, t]) => {
+    const k = (t && t.ts) ? monthKeyFor(new Date(t.ts)) : null;
+    (k && k < cut ? arqTx : keepTx)[id] = t;
+  });
+  Object.entries(p.monthData || {}).forEach(([k, v]) => { (k < cut ? arqMD : keepMD)[k] = v; });
+  const { arquivo, ...semArquivo } = p;
+  if(!Object.keys(arqTx).length && !Object.keys(arqMD).length) return semArquivo;
+  const ct = await gzipJSON({ txns: arqTx, monthData: arqMD });
+  return { ...semArquivo, txns: keepTx, monthData: keepMD, arquivo: { v: 1, ct } };
+}
+
 // Funde o local com o remoto e aplica o resultado no app
 async function fundirEAplicar(remoteRaw){
   const remote = normalizeRemote(remoteRaw);
@@ -3735,7 +3782,20 @@ function applyTabVisibility(){
   const devTab = document.getElementById('tabDev');
   if(devTab) devTab.classList.toggle('hidden-tab', !(localSettings && localSettings.devMode));
   if(!(localSettings && localSettings.devMode) && document.getElementById('screen-dev').classList.contains('active')) goSettings();
+  ['tabFeira','tabStats','tabPlan'].forEach(id => { const t = document.getElementById(id); if(t) t.classList.add('hidden-tab'); });
+  renderAtalhosTelas();
   rebuildTabOverlay(); glassRefreshAll(false);
+}
+// Telas extra (Feira, Estatísticas, Planejamento) aparecem em Você quando estão ligadas, para não sobrecarregar a barra.
+function renderAtalhosTelas(){
+  const box = document.getElementById('atalhosTelas'); if(!box) return;
+  const itens = [];
+  if(localSettings && localSettings.showFeira) itens.push(['Feira','tabFeira']);
+  if(localSettings && localSettings.showStats) itens.push(['Estatísticas','tabStats']);
+  if(localSettings && localSettings.showPlan) itens.push(['Planejamento','tabPlan']);
+  if(!itens.length){ box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="section-head" style="margin-top:20px;"><div class="section-title">Mais telas</div></div>` +
+    itens.map(([nome, id]) => `<button onclick="document.getElementById('${id}').click()" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0;padding:14px;border-radius:var(--r-md);border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-align:left;">${nome}<span style="font-size:20px;color:var(--text-muted);">›</span></button>`).join('');
 }
 async function toggleStatsTab(){
   localSettings.showStats = !localSettings.showStats;
@@ -4790,15 +4850,16 @@ async function unlockWithPassword(){
 function fbActive(){ return !!(window.fb && window.fb.user && localSettings.fbHid); }
 function fbStartListening(){
   if(!fbActive()) return;
-  window.fb.listen(localSettings.fbHid, async (data, meta) => {
+  window.fb.listen(localSettings.fbHid, async (rawData, meta) => {
     if(meta.pending) return;
     try{
+      const data = await expandirRemoto(rawData);
       if(meta.device && meta.device === window.fb.device){
         await saveSyncBase(normalizeRemote(data));
       } else {
         const merged = await fundirEAplicar(data);
         if(MERGE.canon(merged) !== MERGE.canon(normalizeRemote(data))){
-          await window.fb.push(localSettings.fbHid, merged);
+          await window.fb.push(localSettings.fbHid, await compactarPayload(merged));
         }
         await saveSyncBase(merged);
         setSyncStatus('synced');
@@ -4817,8 +4878,10 @@ async function fbPushState(){
     const hid = localSettings.fbHid;
     const base = syncBase || {};
     const local = buildCloudPayload();
-    const merged = await window.fb.transactState(hid,
-      remote => MERGE.mergePayload(base, local, normalizeRemote(remote), tombs));
+    const merged = await window.fb.transactState(hid, async remote => {
+      const full = MERGE.mergePayload(base, local, normalizeRemote(await expandirRemoto(remote)), tombs);
+      return { full, doc: await compactarPayload(full) };
+    });
     // Só aplica no ecrã depois de a escrita estar confirmada.
     adoptTombs(merged);
     applyCloudData(merged);
@@ -4925,7 +4988,7 @@ async function fbCreateConfirmed(){
     garantirPerfilDoUtilizador();
     await persistLocalOnlySilently();
     const payload = JSON.parse(JSON.stringify(buildCloudPayload())); // o Firestore não aceita undefined
-    const r = await window.fb.createHousehold(payload);
+    const r = await window.fb.createHousehold(await compactarPayload(payload));
     localSettings.fbHid = r.hid; localSettings.fbCode = r.code;
     await persistLocalSettings();
     try{ await window.fb.setUserHousehold(window.fb.user.uid, r.hid, r.code); }catch(e){ logSyncEvent('error', 'Guardar casal na conta: ' + (e.code || e.message || e), ''); }
@@ -4946,7 +5009,7 @@ async function fbJoinConfirmed(){
   try{
     const hid = await window.fb.joinHousehold(code);
     const st = await window.fb.getState(hid);
-    if(st && st.data) applyCloudData(st.data);
+    if(st && st.data) applyCloudData(normalizeRemote(await expandirRemoto(st.data)));
     localSettings.fbHid = hid; localSettings.fbCode = code.toUpperCase();
     try{ await window.fb.setUserHousehold(window.fb.user.uid, hid, localSettings.fbCode); }catch(e){ logSyncEvent('error', 'Guardar casal na conta: ' + (e.code || e.message || e), ''); }
     await persistLocalSettings(); await persistLocalOnlySilently();
@@ -5418,7 +5481,7 @@ function devImportData(){
       if(fbActive() && confirm('Também substituir os dados do casal na nuvem por este ficheiro?\n\nA outra pessoa passa a ver exatamente este conteúdo, sem fusão.')){
         try{
           const payload = JSON.parse(JSON.stringify(buildCloudPayload()));
-          await window.fb.overwriteState(localSettings.fbHid, payload);
+          await window.fb.overwriteState(localSettings.fbHid, await compactarPayload(payload));
           await saveSyncBase(normalizeRemote(payload));
           localStorage.removeItem('dueto:' + PENDING_PUSH_KEY);
           setSyncStatus('synced');
@@ -8014,9 +8077,9 @@ window.fb = {
       const ref = doc(db,'households',hid);
       const s = await tx.get(ref);
       const remote = s.exists() ? (s.data().data || null) : null;
-      const merged = mergeFn(remote);
-      tx.set(ref, { data: merged, updatedAt: Date.now(), by: uid, device: DEVICE_ID }, { merge: true });
-      return merged;
+      const r = await mergeFn(remote);   // r = { full: estado completo, doc: o que vai para a nuvem }
+      tx.set(ref, { data: r.doc, updatedAt: Date.now(), by: uid, device: DEVICE_ID }, { merge: true });
+      return r.full;
     });
   },
   stopListen(){ if(unsubscribe){ unsubscribe(); unsubscribe = null; } }
