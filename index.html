@@ -2435,7 +2435,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.0.8';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.9';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2757,6 +2757,7 @@ async function loadFromLocalStorage(){
   try{ const md = await window.storage.get('monthData'); monthData = md ? JSON.parse(md.value) : {}; }catch(e){}
   try{ const st = await window.storage.get('appSettings'); appSettings = st ? JSON.parse(st.value) : {}; }catch(e){ appSettings = {}; }
   recalcVaultBalances();
+  loanSnapSync();
 }
 
 // Fusão a 3 vias com lápides (ver DOCUMENTACAO: sincronização)
@@ -2823,6 +2824,20 @@ function mergeIncome(out, local, remote){
     });
   });
 }
+function loanStable(x){ if(!x) return ''; const { updatedAt, ...r } = x; return JSON.stringify(r); }
+function mergeLoanItems(out, base, local, remote){
+  const B = (base && base.loans) || {}, L = local.loans || {}, R = remote.loans || {};
+  out.loans = out.loans || {};
+  Object.keys(L).forEach(id => {
+    const l = L[id], r = R[id];
+    if(!l || !r) return;
+    const b = B[id];
+    const lc = loanStable(l) !== loanStable(b), rc = loanStable(r) !== loanStable(b);
+    if(lc && rc && loanStable(l) !== loanStable(r)){
+      out.loans[id] = (l.updatedAt || 0) >= (r.updatedAt || 0) ? l : r;
+    }
+  });
+}
 function mergePayload(base, local, remote, tombs){
   base=base||{}; remote=remote||{};
   const out={};
@@ -2835,6 +2850,7 @@ function mergePayload(base, local, remote, tombs){
   out.loans=dropTombs(out.loans,t.loans);
   out.bills=dropTombs(out.bills,t.bills);
   mergeIncome(out, local, remote);
+  mergeLoanItems(out, base, local, remote);
   out.schemaVersion=local.schemaVersion||remote.schemaVersion;
   return out;
 }
@@ -2887,6 +2903,7 @@ function applyCloudData(data){
   const cloudApp = (data.appSettings && typeof data.appSettings === 'object') ? data.appSettings : {};
   appSettings = { ...cloudApp };
   recalcVaultBalances();
+  loanSnapSync();
 }
 
 async function persistLocalOnlySilently(){
@@ -3090,7 +3107,19 @@ async function loadAll(manual = false){
 
 async function persistVaults()    { await safeSet('vaults',    arrToDict(vaults)); }
 async function persistTxns()      { await safeSet('txns',      arrToDict(txns));   }
-async function persistLoans()     { await safeSet('loans',     arrToDict(loans));  }
+// Cada empréstimo recebe a data da sua última alteração (updatedAt). A fusão usa-a para
+// escolher a versão mais recente do empréstimo inteiro, em vez de misturar campos de dois aparelhos.
+let loanSnap = {};
+function loanFingerprint(l){ const { updatedAt, ...rest } = l; return JSON.stringify(rest); }
+function loanSnapSync(){ loanSnap = {}; loans.forEach(l => { loanSnap[l.id] = loanFingerprint(l); }); }
+async function persistLoans(){
+  const now = Date.now();
+  loans.forEach(l => {
+    const fp = loanFingerprint(l);
+    if(loanSnap[l.id] !== fp){ l.updatedAt = now; loanSnap[l.id] = fp; }
+  });
+  await safeSet('loans', arrToDict(loans));
+}
 async function persistNames()     { await safeSet('names',     names);     }
 async function persistBills()     { await safeSet('bills',     arrToDict(bills));  }
 async function persistMonthData() { await safeSet('monthData', monthData); }
@@ -5170,9 +5199,21 @@ async function devDeleteSelectedTxns(){
   txns = txns.filter(t=>!ids.includes(t.id));
   await persistTxns(); closeSheet(); showToast(`${ids.length} transação(ões) apagada(s)`); renderAll();
 }
+async function devDeleteLoans(ids){
+  if(!localSettings.devMode) return;
+  if(!ids.length) return;
+  if(!confirm(ids.length === 1 ? 'Excluir este empréstimo finalizado?' : `Excluir ${ids.length} empréstimos finalizados?`)) return;
+  markDeleted('loans', ids);
+  loans = loans.filter(l => !ids.includes(l.id));
+  await persistLoans();
+  showToast('Empréstimos excluídos');
+  devOpenEditLoans();
+  renderLoans(); renderAll();
+}
 function devOpenEditLoans(){
   if(!localSettings.devMode){ showToast('Ative o Modo Dev primeiro'); return; }
   const lista = [...loans].sort((a,b) => (a.ts||0) - (b.ts||0));
+  const finalizados = lista.filter(l => l.remaining <= 0);
   if(lista.length === 0){ showToast('Nenhum empréstimo'); return; }
   const cofres = vaults.filter(v => !isTemporaryVault(v));
   const campo = (rotulo, inner) => `<div class="field"><label>${rotulo}</label>${inner}</div>`;
@@ -5180,8 +5221,10 @@ function devOpenEditLoans(){
     ${sheetHeader('🛠️ Dev — Editar empréstimos')}
     <div class="sheet-sub">Corrija qualquer campo de cada empréstimo. Use com cuidado.</div>
     <div style="max-height:60vh;overflow-y:auto;padding-right:4px;">
+    ${finalizados.length ? `<button class="btn btn-danger-text" onclick="devDeleteLoans(${JSON.stringify(finalizados.map(l => l.id)).replace(/"/g, '&quot;')})" style="margin-bottom:12px;">Excluir todos os finalizados (${finalizados.length})</button>` : ''}
     ${lista.map(l => `
-      <div class="chart-box dev-loan" data-id="${l.id}" style="margin-bottom:12px;">
+      <div class="chart-box dev-loan" data-id="${l.id}" style="margin-bottom:12px;">${l.remaining <= 0 ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:12px;font-weight:700;color:var(--text-muted);">Finalizado</span><button class="btn-danger-text" onclick="devDeleteLoans(['${l.id}'])" style="font-size:12px;">Excluir</button></div>` : ''}
         <div style="font-weight:700;font-size:13px;margin-bottom:10px;">${escapeHtml(l.note || 'Empréstimo')} <span style="color:var(--text-muted);font-weight:500;">· ${l.paidInstallments}/${l.installments} parcelas</span></div>
         ${campo('Nome / motivo', `<input type="text" data-f="note" value="${escapeHtml(l.note || '')}" />`)}
         ${campo('Quem deve', `<select data-f="who"><option value="a" ${l.who === 'a' ? 'selected' : ''}>${escapeHtml(whoLabel('a'))}</option><option value="b" ${l.who === 'b' ? 'selected' : ''}>${escapeHtml(whoLabel('b'))}</option></select>`)}
