@@ -995,7 +995,8 @@ body.glass .toast {
 body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255,255,255,0.14); }
 .tab-menu {
   position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  min-width: 200px; padding: 8px; border-radius: 22px;
+  display: flex; flex-direction: column; min-width: 200px; padding: 8px; border-radius: 22px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
   background: var(--cream); border: 1px solid var(--line); box-shadow: var(--shadow-md);
   opacity: 0; pointer-events: none; transform-origin: bottom right;
   z-index: 60;
@@ -1011,8 +1012,12 @@ body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255
 .tab-menu-item { display: flex; align-items: center; gap: 12px; }
 .tab-menu-ico { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .tab-menu-ico svg { width: 20px; height: 20px; display: block; }
-.tab-menu-item { color: var(--ink) !important; }
-.tab-menu-item.active { background: rgba(31,58,46,0.14); color: var(--ink) !important; font-weight: 800; }
+.tab-menu-item { color: var(--ink) !important; position: relative; z-index: 1; }
+.tab-menu > .glass-pill { background: rgba(31,58,46,0.14); border-radius: 14px; }
+body.dark .tab-menu > .glass-pill { background: rgba(255,255,255,0.14); }
+body.glass .tab-menu > .glass-pill { background: rgba(255,255,255,0.55); border: 1px solid rgba(255,255,255,0.7); }
+body.glass.dark .tab-menu > .glass-pill { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.2); }
+.tab-menu-item.active { color: var(--ink) !important; font-weight: 800; }
 body.glass .tab-menu {
   background: rgba(255,255,255,0.7);
   backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
@@ -1022,9 +1027,9 @@ body.glass .tab-menu {
 }
 body.glass.dark .tab-menu { background: rgba(28,28,36,0.8); border-color: rgba(255,255,255,0.16); }
 body.dark .tab-menu { background: #1E1E26; }
-body.dark .tab-menu-item.active { background: rgba(255,255,255,0.16); }
-body.glass .tab-menu-item.active { background: rgba(255,255,255,0.35); }
-body.glass.dark .tab-menu-item.active { background: rgba(255,255,255,0.18); }
+
+
+
 body.dark .tab { color: rgba(245,242,236,0.84); }
 body.dark .tab.active { color: var(--vault-text, var(--vault-light)); }
 
@@ -2218,8 +2223,8 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
 
     <!-- CONTA -->
     <div class="section-head" style="margin-top:6px;"><div class="section-title">Conta</div></div>
-    <div id="fbAccountBox" class="section-sub">Carregando…</div>
     <div id="membrosBox"></div>
+    <div id="fbAccountBox" class="section-sub">Carregando…</div>
 
     <!-- PREFERÊNCIAS -->
     <div class="section-head" style="margin-top:24px;"><div class="section-title">Preferências</div></div>
@@ -2242,6 +2247,13 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
         <div class="switch-row-sub">Mostra uma aba extra com gráficos sobre renda, gastos, cofres e empréstimos.</div>
       </div>
       <div class="switch" id="statsToggle" onclick="toggleStatsTab()"></div>
+    </div>
+    <div class="switch-row">
+      <div class="switch-row-text">
+        <div class="switch-row-title">Aba Empréstimos</div>
+        <div class="switch-row-sub">Mostra a aba de empréstimos na barra. Ligada por padrão.</div>
+      </div>
+      <div class="switch" id="loansToggle" onclick="toggleLoansTab()"></div>
     </div>
     <div class="switch-row">
       <div class="switch-row-text">
@@ -2526,7 +2538,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.5';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.11';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3410,8 +3422,7 @@ const TABS = ['tabMonth','tabGanhos','tabDespesas','tabFeira','tabHome','tabLoan
 
 function activateTab(id){
   TABS.forEach(t => document.getElementById(t).classList.toggle('active', t === id));
-  const mo = document.getElementById('tabMore');
-  if(mo) mo.classList.toggle('active', (window.__tabRest || []).includes(id));
+
   reposicionarGota(true);
 }
 // ---------- Gota de vidro (só com o efeito transparente) ----------
@@ -3428,6 +3439,7 @@ function glassPill(c){
   return p;
 }
 function glassOptionsOf(c){
+  if(c.classList.contains('tab-menu')) return Array.from(c.querySelectorAll(':scope > .tab-menu-item'));
   return c.classList.contains('tabbar-inner')
     ? visibleTabIds().map(id => document.getElementById(id)).filter(Boolean)
     : Array.from(c.querySelectorAll(':scope > .seg-opt'));
@@ -3576,7 +3588,7 @@ function glassRelease(c, d, pt){
 }
 document.addEventListener('pointerdown', e => {
   glassClickBlock = false;
-  const c = e.target.closest ? e.target.closest('.seg, .tabbar-inner') : null;
+  const c = e.target.closest ? e.target.closest('.seg, .tabbar-inner, .tab-menu') : null;
   if(!c || !isGlass()) return;
   const opts = glassOptionsOf(c);
   if(opts.length < 2) return;
@@ -3612,7 +3624,7 @@ function glassEnd(e, cancelled){
   glassRelease(d.c, d, { x: e.clientX, y: e.clientY });
 }
 document.addEventListener('pointerup', e => glassEnd(e, false));
-document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.seg, .tabbar-inner')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.seg, .tabbar-inner, .tab-menu')) e.preventDefault(); }, true);
 document.addEventListener('pointercancel', e => glassEnd(e, true));
 document.addEventListener('click', e => {
   if(glassClickBlock && e.isTrusted){ glassClickBlock = false; e.stopPropagation(); e.preventDefault(); }
@@ -3707,6 +3719,12 @@ function goLoans(){
   renderLoans();
 }
 // ---------- Planejamento: ganhos e gastos previstos por mês + meta até uma data ----------
+async function toggleLoansTab(){
+  localSettings.showLoans = localSettings.showLoans === false;
+  await persistLocalSettings();
+  applyTabVisibility();
+  renderSettings();
+}
 async function toggleFeiraTab(){
   localSettings.showFeira = !localSettings.showFeira;
   await persistLocalSettings();
@@ -3833,6 +3851,7 @@ const TAB_LABEL = { tabMonth:'Mês', tabGanhos:'Ganhos', tabDespesas:'Despesas',
 const TAB_SCREEN = { tabMonth:'screen-month', tabGanhos:'screen-ganhos', tabDespesas:'screen-despesas', tabFeira:'screen-feira', tabHome:'screen-home', tabLoans:'screen-loans', tabStats:'screen-stats', tabPlan:'screen-plan', tabSettings:'screen-settings', tabDev:'screen-dev' };
 function tabEnabled(id){
   if(id === 'tabFeira') return !!localSettings.showFeira;
+  if(id === 'tabLoans') return localSettings.showLoans !== false;
   if(id === 'tabStats') return !!localSettings.showStats;
   if(id === 'tabPlan')  return !!localSettings.showPlan;
   if(id === 'tabDev')   return !!localSettings.devMode;
@@ -3861,7 +3880,7 @@ function layoutTabs(){
   });
   if(more){
     more.classList.toggle('hidden-tab', !overflow);
-    more.classList.toggle('active', rest.some(id => { const e = document.getElementById(id); return e && e.classList.contains('active'); }));
+
   }
   renderTabMenu(rest);
   rebuildTabOverlay();
@@ -3888,19 +3907,27 @@ function toggleTabMenu(e){
   if(!(window.__tabRest || []).length) return;
   if(m.classList.contains('show')){ fecharTabMenu(); return; }
   m.classList.remove('closing'); m.classList.add('show');
+  const more = document.getElementById('tabMore'); if(more) more.classList.add('active');
   const bar = document.querySelector('.tabbar-inner');
-  glassPlace(bar, document.getElementById('tabMore'), true);
+  glassPlace(bar, more, true);
+  // A gota do menu começa na aba que está aberta (ou na primeira)
+  const itens = Array.from(m.querySelectorAll(':scope > .tab-menu-item'));
+  const ativo = itens.find(b => b.classList.contains('active')) || itens[0];
+  if(ativo) glassPlace(m, ativo, false);
 }
 function reposicionarGota(animar){
   const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
+  const menu = document.getElementById('tabMenu');
+  const aberto = menu && menu.classList.contains('show');
   const act = TABS.map(id => document.getElementById(id)).find(el => el && el.classList.contains('active') && !el.classList.contains('hidden-tab'));
-  glassPlace(bar, act || document.getElementById('tabMore'), animar);
+  glassPlace(bar, aberto ? document.getElementById('tabMore') : (act || null), animar);
 }
 function fecharTabMenu(){
   const m = document.getElementById('tabMenu');
   if(!m || !m.classList.contains('show')) return;
   m.classList.remove('show'); m.classList.add('closing');
   setTimeout(() => m.classList.remove('closing'), 220);
+  const more = document.getElementById('tabMore'); if(more) more.classList.remove('active');
   reposicionarGota(true);
 }
 function abrirDoMenuTabs(id){
@@ -3912,7 +3939,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => layoutTabs());
 function applyTabVisibility(){
-  ['tabFeira','tabStats','tabPlan','tabDev'].forEach(id => {
+  ['tabFeira','tabStats','tabPlan','tabDev','tabLoans'].forEach(id => {
     const sc = document.getElementById(TAB_SCREEN[id]);
     if(!tabEnabled(id) && sc && sc.classList.contains('active')) goMonth();
   });
@@ -4727,6 +4754,7 @@ function renderSettings(){
   renderMembros();
   const pt = document.getElementById('planToggle'); if(pt) pt.className = 'switch' + (localSettings.showPlan ? ' on' : '');
   const ft = document.getElementById('feiraToggle'); if(ft) ft.className = 'switch' + (localSettings.showFeira ? ' on' : '');
+  const lt = document.getElementById('loansToggle'); if(lt) lt.className = 'switch' + (localSettings.showLoans !== false ? ' on' : '');
   const dRow = document.getElementById('devSwitchRow');
   if(dRow) dRow.style.display = (localSettings && (localSettings.devUnlocked || localSettings.devMode)) ? '' : 'none';
   atualizarBotaoVersao();
@@ -6673,7 +6701,7 @@ function renderMesResumo(){
   document.getElementById('resumoCards').innerHTML = `
     <div class="stat-card"><div class="stat-card-label">Renda</div><div class="stat-card-value">${fmt(renda)}</div></div>
     <div class="stat-card"><div class="stat-card-label">Gastos</div><div class="stat-card-value negative">− ${fmt(t.total)}</div></div>
-    <div class="stat-card" style="grid-column:1/-1;border-color:var(--vault);"><div class="stat-card-label">${sobra >= 0 ? 'Sobra livre' : 'Falta'}</div><div class="stat-card-value ${sobra < 0 ? 'negative' : ''}">${fmt(Math.abs(sobra))}</div></div>`;
+  `;
   renderMonthSummary(entry, renda);
 }
 function incomeRowHtml(p, src, val){
@@ -6703,13 +6731,11 @@ function renderGanhos(){
     if(val > 0) rows += incomeRowHtml(p, src, val);
   }));
   box.innerHTML = `
-    <div class="stat-cards">
-      <div class="stat-card"><div class="stat-card-label">Renda total</div><div class="stat-card-value">${fmt(total)}</div></div>
-      <div class="stat-card"><div class="stat-card-label">${escapeHtml(names.a || 'Membro 1')}</div><div class="stat-card-value">${fmt(totA)}</div></div>
-      <div class="stat-card" style="grid-column:1/-1;"><div class="stat-card-label">${escapeHtml(names.b || 'Membro 2')}</div><div class="stat-card-value">${fmt(totB)}</div></div>
-    </div>
     ${rows || `<div class="no-income-state" style="padding:24px 10px;"><div class="no-income-emoji" style="font-size:32px;">💸</div><div class="section-sub no-income-sub" style="margin:6px 0 14px;">Nenhuma renda cadastrada ainda para este mês.</div></div>`}
     <div class="add-dashed-btn" style="border-style:solid;margin-top:16px;" onclick="openAddIncomeSheet()">＋ ${rows ? 'Adicionar mais renda' : 'Inserir dinheiro do mês'}</div>
+    <div class="month-summary" style="margin-top:16px;">
+      <div class="ms-row ms-final positive"><div class="ms-label ms-final-label">Renda total</div><div class="ms-value">${fmt(total)}</div></div>
+    </div>
     <div class="section-head" style="margin-top:26px;"><div class="section-title">O que ainda resta</div></div>
     <div id="sourceBalances"></div>`;
   renderSourceBalances(entry);
