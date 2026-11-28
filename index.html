@@ -157,6 +157,14 @@ body {
   color: var(--vault);
 }
 
+.desp-colapsa { display: grid; grid-template-rows: 1fr; opacity: 1;
+  transition: grid-template-rows 0.42s cubic-bezier(.34,1.2,.64,1), opacity 0.3s ease; }
+.desp-colapsa.fechado { grid-template-rows: 0fr; opacity: 0; }
+.desp-colapsa > div { min-height: 0; overflow: hidden; }
+.desp-seta { transform: rotate(0deg); transition: transform 0.42s cubic-bezier(.34,1.56,.64,1); }
+.desp-seta.aberta { transform: rotate(180deg); }
+.sync-pill.compacta { padding: 6px 8px; gap: 0; }
+.sync-pill.compacta > span:not(.sync-dot) { display: none; }
 .sync-pill {
   display: flex; align-items: center; gap: 6px;
   font-size: var(--text-xs); font-weight: 600; color: var(--vault-2);
@@ -994,17 +1002,22 @@ body.glass .toast {
 }
 body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255,255,255,0.14); }
 .tab-menu {
-  position: fixed; right: 14px; bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  position: fixed; right: 14px; top: 64px; bottom: auto;
   display: flex; flex-direction: column; min-width: 200px; padding: 8px; border-radius: 22px;
   touch-action: none; user-select: none; -webkit-user-select: none;
   background: var(--cream); border: 1px solid var(--line); box-shadow: var(--shadow-md);
-  opacity: 0; pointer-events: none; transform-origin: bottom right;
+  opacity: 0; pointer-events: none; transform-origin: top right;
   z-index: 60;
 }
 .tab-menu.show { opacity: 1; pointer-events: auto; animation: tabMenuIn 0.44s cubic-bezier(.34,1.56,.64,1) both; }
 .tab-menu.closing { opacity: 0; pointer-events: none; animation: tabMenuOut 0.22s ease both; }
-@keyframes tabMenuIn { from { opacity: 0; transform: translate(14px,14px) scale(0.55); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes tabMenuOut { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translate(12px,12px) scale(0.75); filter: blur(8px); } }
+@keyframes tabMenuIn { from { opacity: 0; transform: translate(12px,-12px) scale(0.55); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tabMenuOut { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translate(10px,-10px) scale(0.75); filter: blur(8px); } }
+.tab-menu-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--cream-2); color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; padding: 0; }
+.tab-menu-btn svg { width: 18px; height: 18px; display: block; }
+.tab-menu-btn.hidden-tab { display: none; }
+body.glass .tab-menu-btn { background: rgba(255,255,255,0.45); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px) saturate(170%); border-color: rgba(255,255,255,0.6); }
+body.glass.dark .tab-menu-btn { background: rgba(40,40,52,0.5); border-color: rgba(255,255,255,0.14); }
 .tab-menu-item {
   display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-radius: 12px;
   background: transparent; color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer;
@@ -1826,6 +1839,15 @@ body.glass.dark .tabbar-inner { background: rgba(40,40,52, min(0.97, calc(0.38 *
 body.dark .tab-ov { color: var(--vault-text, var(--vault-light)); }
 .tab-ov .tab { color: inherit !important; background: none; }
 .tab-layer .tab svg { transition: none; }
+/* Computador: a gota fica alinhada com a aba ativa. As camadas de cor (que são cópias
+   das abas, recortadas pela gota) deixam de ser usadas: a cor do texto é a da própria aba. */
+@media (min-width: 860px) {
+  .tab-base, .tab-ov { display: none !important; }
+  .tabbar-inner > .tab { color: var(--text-muted) !important; }
+  .tabbar-inner > .tab.active { color: var(--vault) !important; }
+  body.dark .tabbar-inner > .tab { color: rgba(245,242,236,0.84) !important; }
+  body.dark .tabbar-inner > .tab.active { color: var(--vault-text, var(--vault-light)) !important; }
+}
 /* Computador: ícone sempre ao lado do nome (também nas camadas de cor) */
 @media (min-width: 860px) {
   .tabbar-inner > .tab, .tabbar-inner .tab-layer .tab {
@@ -2191,10 +2213,11 @@ body.bg-ink-light:not(.dark) #app :is(.stat-card,.chart-box,.loans-box,.income-r
       <div class="theme-color-grid" id="splashBgGrid"></div>
     </div>
     <div class="section-head" style="margin-top:22px;"><div class="section-title">Barra de abas</div></div>
-    <div class="section-sub" style="margin-bottom:10px;">Escolha a ordem das abas e quantas ficam na barra. As restantes ficam no botão ⋯.</div>
+    <div class="section-sub" style="margin-bottom:10px;">Escolha a ordem das abas e quantas ficam na barra. As restantes ficam no menu ⋯, no canto superior direito.</div>
     <div class="field">
-      <label>Quantas na barra (incluindo o ⋯)</label>
+      <label>Quantas abas na barra</label>
       <div class="seg" id="tabSlotsSeg">
+        <div class="seg-opt" data-n="3" onclick="setTabSlots(3)">3</div>
         <div class="seg-opt" data-n="4" onclick="setTabSlots(4)">4</div>
         <div class="seg-opt" data-n="5" onclick="setTabSlots(5)">5</div>
         <div class="seg-opt" data-n="6" onclick="setTabSlots(6)">6</div>
@@ -2483,7 +2506,7 @@ html { background: #F6EFE2; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/></svg>
       Ajustes
     </div>
-    <div class="tab" id="tabMore" onclick="toggleTabMenu(event)">
+    <div class="tab hidden-tab" id="tabMore" onclick="toggleTabMenu(event)">
       <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
       Mais
     </div>
@@ -2538,7 +2561,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.11';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.21';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3409,11 +3432,14 @@ function setSyncStatus(state){
   } else {
     label = 'sem ligação'; dotClass = 'sync-dot off';
   }
+  const minima = dotClass === 'sync-dot';
   SYNC_PILL_SCREENS.forEach(screen => {
     const dot = document.getElementById('syncDot-' + screen);
     const txt = document.getElementById('syncStatus-' + screen);
     if(dot) dot.className = dotClass;
     if(txt) txt.textContent = label;
+    const pill = document.getElementById('syncPill-' + screen);
+    if(pill) pill.classList.toggle('compacta', minima);
   });
 }
 
@@ -3529,6 +3555,7 @@ function positionTabPill(id, animate){
 function glassRefreshAll(animate){
   if(!isGlass()) return;
   document.querySelectorAll('.seg, .tabbar-inner').forEach(c => {
+    if(c.classList.contains('tabbar-inner')){ reposicionarGota(animate); return; }
     const act = glassOptionsOf(c).find(o => o.classList.contains('active'));
     glassPlace(c, act, animate);
   });
@@ -3641,6 +3668,7 @@ glassObserver.observe(document.body, { subtree: true, childList: true, attribute
 // Deslizar na horizontal sobre o conteúdo: aba seguinte ou anterior.
 const SCREEN_ORDER = ['screen-month','screen-ganhos','screen-despesas','screen-feira','screen-home','screen-loans','screen-stats','screen-plan','screen-settings','screen-dev'];
 function showScreen(id){
+  fecharTabMenu();
   const prev = document.querySelector('.screen.active');
   const from = prev ? SCREEN_ORDER.indexOf(prev.id) : -1;
   const to = SCREEN_ORDER.indexOf(id);
@@ -3863,28 +3891,45 @@ function tabOrdemAtual(){
   return ord;
 }
 function tabsAtivasOrdem(){ return tabOrdemAtual().filter(tabEnabled); }
-function tabSlotsAtual(){ return Math.min(6, Math.max(4, Number(localSettings.tabSlots) || 6)); }
+function tabSlotsAtual(){ return Math.min(6, Math.max(3, Number(localSettings.tabSlots) || 5)); }
 function layoutTabs(){
   const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
   const ativas = tabsAtivasOrdem();
   const desktop = window.matchMedia && matchMedia('(min-width: 860px)').matches;
   const overflow = !desktop && ativas.length > tabSlotsAtual();
-  const direct = overflow ? ativas.slice(0, tabSlotsAtual() - 1) : ativas;
-  const rest = overflow ? ativas.slice(tabSlotsAtual() - 1) : [];
+  const direct = overflow ? ativas.slice(0, tabSlotsAtual()) : ativas;
+  const rest = overflow ? ativas.slice(tabSlotsAtual()) : [];
   window.__tabRest = rest;
-  const more = document.getElementById('tabMore');
   tabOrdemAtual().forEach(id => {
     const el = document.getElementById(id); if(!el) return;
     el.classList.toggle('hidden-tab', !direct.includes(id));
-    if(more) bar.insertBefore(el, more);
+    bar.appendChild(el);
   });
-  if(more){
-    more.classList.toggle('hidden-tab', !overflow);
-
-  }
+  // Botão ⋯ fica no cabeçalho, ao lado da sincronização (o da barra inferior fica sempre escondido)
+  const moBarra = document.getElementById('tabMore'); if(moBarra) moBarra.classList.add('hidden-tab');
+  ensureTopMenuButtons(rest.length > 0);
+  if(!rest.length){ const m = document.getElementById('tabMenu'); if(m) m.classList.remove('show'); }
   renderTabMenu(rest);
   rebuildTabOverlay();
   glassRefreshAll(false);
+}
+function ensureTopMenuButtons(visivel){
+  document.querySelectorAll('.sync-pill').forEach(pill => {
+    const top = pill.closest('.topbar'); if(!top) return;
+    if(!top.querySelector('.tab-menu-btn')){
+      // O ⋯ fica a seguir ao bloco da sincronização (sem envolver os dois num grupo)
+      const ancora = pill.parentNode === top ? pill : pill.parentNode;
+      const b = document.createElement('button');
+      b.className = 'tab-menu-btn';
+      b.setAttribute('aria-label', 'Mais abas');
+      b.onclick = toggleTabMenu;
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+      ancora.parentNode.insertBefore(b, ancora.nextSibling);
+      ancora.style.marginLeft = 'auto';
+      b.style.marginLeft = '8px';
+    }
+  });
+  document.querySelectorAll('.tab-menu-btn').forEach(b => b.classList.toggle('hidden-tab', !visivel));
 }
 function renderTabMenu(rest){
   let m = document.getElementById('tabMenu');
@@ -3898,7 +3943,7 @@ function renderTabMenu(rest){
     const e = document.getElementById(id);
     const ativo = e && e.classList.contains('active');
     const ico = e && e.querySelector('svg') ? e.querySelector('svg').outerHTML : '';
-    return `<button class="tab-menu-item ${ativo ? 'active' : ''}" onclick="abrirDoMenuTabs('${id}')"><span class="tab-menu-ico">${ico}</span><span>${TAB_LABEL[id]}</span></button>`;
+    return `<button class="tab-menu-item ${ativo ? 'active' : ''}" data-tab="${id}" onclick="abrirDoMenuTabs('${id}')"><span class="tab-menu-ico">${ico}</span><span>${TAB_LABEL[id]}</span></button>`;
   }).join('');
 }
 function toggleTabMenu(e){
@@ -3906,28 +3951,38 @@ function toggleTabMenu(e){
   const m = document.getElementById('tabMenu'); if(!m) return;
   if(!(window.__tabRest || []).length) return;
   if(m.classList.contains('show')){ fecharTabMenu(); return; }
+  renderTabMenu(window.__tabRest || []);
+  const botao = (e && e.currentTarget && e.currentTarget.getBoundingClientRect) ? e.currentTarget : document.querySelector('.tab-menu-btn:not(.hidden-tab)');
+  if(botao){
+    const r = botao.getBoundingClientRect();
+    m.style.top = (r.bottom + 8) + 'px';
+    m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+  }
   m.classList.remove('closing'); m.classList.add('show');
-  const more = document.getElementById('tabMore'); if(more) more.classList.add('active');
-  const bar = document.querySelector('.tabbar-inner');
-  glassPlace(bar, more, true);
-  // A gota do menu começa na aba que está aberta (ou na primeira)
-  const itens = Array.from(m.querySelectorAll(':scope > .tab-menu-item'));
-  const ativo = itens.find(b => b.classList.contains('active')) || itens[0];
+  // A gota do menu fica na aba que está aberta; se nenhuma estiver no menu, não aparece
+  const ativo = Array.from(m.querySelectorAll(':scope > .tab-menu-item')).find(b => {
+    const e = document.getElementById(b.dataset.tab); return e && e.classList.contains('active');
+  });
   if(ativo) glassPlace(m, ativo, false);
 }
 function reposicionarGota(animar){
   const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
   const menu = document.getElementById('tabMenu');
   const aberto = menu && menu.classList.contains('show');
-  const act = TABS.map(id => document.getElementById(id)).find(el => el && el.classList.contains('active') && !el.classList.contains('hidden-tab'));
-  glassPlace(bar, aberto ? document.getElementById('tabMore') : (act || null), animar);
+  const act = TABS.map(id => document.getElementById(id)).find(el => el && el.classList.contains('active') && !el.classList.contains('hidden-tab') && el.offsetParent !== null);
+  const alvo = act || null;
+  if(!alvo){
+    const p = bar.querySelector(':scope > .glass-pill'); if(p) p.classList.remove('on');
+    syncTabOverlayClip(false);
+    return;
+  }
+  glassPlace(bar, alvo, animar);
 }
 function fecharTabMenu(){
   const m = document.getElementById('tabMenu');
   if(!m || !m.classList.contains('show')) return;
   m.classList.remove('show'); m.classList.add('closing');
   setTimeout(() => m.classList.remove('closing'), 220);
-  const more = document.getElementById('tabMore'); if(more) more.classList.remove('active');
   reposicionarGota(true);
 }
 function abrirDoMenuTabs(id){
@@ -3937,6 +3992,7 @@ function abrirDoMenuTabs(id){
 document.addEventListener('click', e => {
   if(!e.target.closest('#tabMenu') && !e.target.closest('#tabMore')) fecharTabMenu();
 });
+document.getElementById('app').addEventListener('scroll', () => fecharTabMenu(), { passive: true });
 window.addEventListener('resize', () => layoutTabs());
 function applyTabVisibility(){
   ['tabFeira','tabStats','tabPlan','tabDev','tabLoans'].forEach(id => {
@@ -3975,7 +4031,7 @@ async function moverAba(id, dir){
   applyTabVisibility();
 }
 async function setTabSlots(n){
-  localSettings.tabSlots = Math.min(6, Math.max(4, Number(n) || 6));
+  localSettings.tabSlots = Math.min(6, Math.max(3, Number(n) || 5));
   await persistLocalSettings();
   applyTabVisibility();
 }
@@ -6743,7 +6799,10 @@ function renderGanhos(){
 let despFixasAberta = true;
 function toggleDespFixas(){
   despFixasAberta = !despFixasAberta;
-  renderDespesas();
+  const w = document.getElementById('despFixasWrap');
+  const s = document.getElementById('despFixasSeta');
+  if(w) w.classList.toggle('fechado', !despFixasAberta);
+  if(s) s.classList.toggle('aberta', despFixasAberta);
 }
 function renderDespesas(){
   const box = document.getElementById('despesasContent'); if(!box) return;
@@ -6775,9 +6834,9 @@ function renderDespesas(){
         <div class="section-title">Despesas fixas</div>
         <div class="section-sub" id="billsCountFixa"></div>
       </div>
-      <div style="width:30px;height:30px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;color:var(--vault-2);font-weight:800;transform:rotate(${despFixasAberta ? 180 : 0}deg);transition:transform 0.25s ease;">⌄</div>
+      <div id="despFixasSeta" class="desp-seta ${despFixasAberta ? 'aberta' : ''}" style="width:30px;height:30px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;color:var(--vault-2);font-weight:800;">⌄</div>
     </div>
-    <div class="loans-box" id="billsBoxFixa" style="padding:4px 14px;display:${despFixasAberta ? 'block' : 'none'};"></div>
+    <div id="despFixasWrap" class="desp-colapsa ${despFixasAberta ? '' : 'fechado'}"><div><div class="loans-box" id="billsBoxFixa" style="padding:4px 14px;"></div></div></div>
     <div class="section-head" style="margin-top:22px;">
       <div>
         <div class="section-title">Despesas variáveis</div>
@@ -8173,6 +8232,7 @@ const firebaseConfig = {
   appId: "1:151200626401:web:5ddff261a14921180ea9a0",
   measurementId: "G-J5G608L3M6"
 };
+try {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -8278,6 +8338,12 @@ authReady.then(() => {
   window.__fbReady = true;
   window.dispatchEvent(new Event('firebase-ready'));
 });
+} catch (e) {
+  // Se o Firebase falhar a arrancar, a app continua em modo local (sem conta nem sincronização).
+  console.warn('Firebase não iniciou; a app segue em modo local.', (e && e.message) || e);
+  window.__fbReady = true;
+  window.dispatchEvent(new Event('firebase-ready'));
+}
 </script>
 </body>
 </html>
