@@ -163,6 +163,8 @@ body {
 .desp-colapsa > div { min-height: 0; overflow: hidden; }
 .desp-seta { transform: rotate(0deg); transition: transform 0.42s cubic-bezier(.34,1.56,.64,1); }
 .desp-seta.aberta { transform: rotate(180deg); }
+.hist-btn { width: 26px; text-align: center; font-weight: 800; font-size: 16px; color: var(--vault-2); cursor: pointer; flex-shrink: 0; transition: transform 0.42s cubic-bezier(.34,1.56,.64,1); }
+.hist-btn.aberta { transform: rotate(180deg); }
 .sync-pill.compacta { padding: 6px 8px; gap: 0; }
 .sync-pill.compacta > span:not(.sync-dot) { display: none; }
 .sync-pill {
@@ -2561,7 +2563,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.21';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.28';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -2766,6 +2768,62 @@ function ensureMonthEntry(key){
   if(!e.fairExpenses) e.fairExpenses = [0,0,0,0];
   if(!e.incomeTs) e.incomeTs = {};
   return e;
+}
+// Valor digitado: "20" substitui; "+2,99" ou "-5" soma/subtrai ao valor atual.
+function parseValor(texto, atual){
+  const t = String(texto || '').trim().replace(/\s/g,'').replace('€','').replace(/,/g, '.');
+  if(!t) return null;
+  // "+10" / "-5" somam ao valor atual
+  if(/^[+-]/.test(t)){
+    const d = parseFloat(t); return isNaN(d) ? null : round2(Math.max(0, (atual || 0) + d));
+  }
+  // "10+10" (somas escritas por extenso) somam as partes
+  const partes = t.match(/[+-]?\d+(\.\d+)?/g);
+  if(partes && partes.length > 1 && /[+-]/.test(t.slice(1))){
+    return round2(Math.max(0, partes.reduce((s,p) => s + parseFloat(p), 0)));
+  }
+  const n = parseFloat(t); return isNaN(n) ? null : round2(Math.max(0, n));
+}
+const histAbertos = new Set();
+function histKey(k){ return String(k).replace(/[^a-zA-Z0-9]/g, '_'); }
+let histLocal = {};
+async function carregarHistLocal(){
+  try{ const r = await window.storage.get('histValores'); histLocal = r && r.value ? JSON.parse(r.value) : {}; }
+  catch(e){ histLocal = {}; }
+}
+function gravarHistLocal(){ try{ window.storage.set('histValores', JSON.stringify(histLocal)); }catch(e){} }
+function histList(key){ return histLocal[currentMonthKey + '|' + key] || []; }
+function registarHist(entry, key, de, para){
+  const k = currentMonthKey + '|' + key;
+  const arr = (histLocal[k] || []).concat([{ ts: Date.now(), de: Number(round2(de || 0)), para: Number(round2(para || 0)) }]);
+  histLocal[k] = arr.slice(-40);
+  gravarHistLocal();
+}
+function historicoBoxHTML(entry, key){
+  const arr = histList(key).slice().reverse();
+  if(!arr.length) return '';
+  const aberto = histAbertos.has(key);
+  const linhas = arr.length ? arr.map(h => {
+    const d = round2(h.para - h.de);
+    const dt = new Date(h.ts).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    return `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12px;">
+      <span style="color:var(--text-muted);">${dt}</span>
+      <span>${fmt(h.de)} → <b>${fmt(h.para)}</b> <span style="color:${d >= 0 ? 'var(--vault-light)' : 'var(--terracotta)'};font-weight:700;">(${d >= 0 ? '+' : ''}${fmt(d)})</span></span>
+    </div>`;
+  }).join('') : '<div class="section-sub" style="font-size:12px;padding:6px 0;">Sem alterações registadas.</div>';
+  return `<div id="hist-${histKey(key)}" class="desp-colapsa ${aberto ? '' : 'fechado'}"><div><div style="padding:4px 14px 10px;">${linhas}</div></div></div>`;
+}
+function chevronHistHTML(key){
+  if(!histList(key).length) return '';
+  const hk = histKey(key);
+  return `<div id="hbtn-${hk}" class="hist-btn ${histAbertos.has(key) ? 'aberta' : ''}" onclick="toggleHist('${key}')" title="Histórico">⌄</div>`;
+}
+function toggleHist(key){
+  const hk = histKey(key);
+  const aberto = !histAbertos.has(key);
+  if(aberto) histAbertos.add(key); else histAbertos.delete(key);
+  const box = document.getElementById('hist-' + hk); if(box) box.classList.toggle('fechado', !aberto);
+  const btn = document.getElementById('hbtn-' + hk); if(btn) btn.classList.toggle('aberta', aberto);
 }
 function touchIncomeField(entry, w, src){
   entry.incomeTs[`${w}.${src}`] = Date.now();
@@ -3171,6 +3229,15 @@ function pruneOrphanedBillData(){
 }
 
 async function loadAll(manual = false){
+  try{
+    await loadAllCore(manual);
+  }catch(e){
+    console.error('Erro ao arrancar:', e);
+    try{ await hideSplash(); }catch(_){}
+    showToast('Erro ao carregar: ' + ((e && e.message) || e));
+  }
+}
+async function loadAllCore(manual = false){
   const isFirstLoad = !window.__appStarted;
   window.__appStarted = true;
   if(isFirstLoad){
@@ -3178,6 +3245,7 @@ async function loadAll(manual = false){
     setSplash('A carregar…');
     await loadLocalOnlySettings();
     await loadFromLocalStorage();
+    await carregarHistLocal();
     applyAllAppearance();
     applySplashAppearance();
     applyTabVisibility();
@@ -6763,15 +6831,21 @@ function renderMesResumo(){
 function incomeRowHtml(p, src, val){
   const nameA = names.a || 'Membro 1', nameB = names.b || 'Membro 2';
   const pName = (p === 'a' ? nameA : nameB);
+  const key = `inc:${p}.${src.key}`;
+  const entry = ensureMonthEntry(currentMonthKey);
   return `
+    <div class="bill-item">
     <div class="income-row-compact">
       <div class="income-avatar ${p}" ${personAvatarHtml(p, pName)}>${personAvatarInner(p, pName)}</div>
       <div style="flex:1">
         <div class="income-name">${pName}</div>
         <div class="income-sub">${src.emoji} ${src.label}</div>
       </div>
-      <div class="bill-amount-edit"><input type="number" class="bill-amount-input" value="${val.toFixed(2)}" inputmode="decimal" onchange="updateIncome('${p}','${src.key}', this.value)" /></div>
+      <div class="bill-amount-edit"><input type="text" class="bill-amount-input" value="${val.toFixed(2)}" inputmode="text" autocomplete="off" placeholder="+0,00" onfocus="this.select()" onchange="updateIncome('${p}','${src.key}', this.value)" /></div>
+      ${chevronHistHTML(key)}
       <div class="bill-delete" onclick="removeIncome('${p}','${src.key}')">✕</div>
+    </div>
+    ${historicoBoxHTML(entry, key)}
     </div>`;
 }
 function renderGanhos(){
@@ -7143,7 +7217,12 @@ function renderBills(entry, opts){
           ? `devolvido para ${payToVaultName(b)}`
           : paidSplit.personalVaultId
             ? `pago do cofre ${escapeHtml((vaults.find(v=>v.id===paidSplit.personalVaultId)||{}).name || '?')}`
-            : Object.entries(paidSplit).filter(([k,v])=>v>0).map(([k,v])=>{ const src=MONEY_SOURCES.find(s=>s.key===k); return `${src.emoji} ${fmt(v)}`; }).join(' · '))
+            : (() => {
+                const fontes = Object.entries(paidSplit).filter(([k,v]) => v > 0 && MONEY_SOURCES.some(s => s.key === k));
+                return fontes.length
+                  ? fontes.map(([k,v]) => { const src = MONEY_SOURCES.find(s => s.key === k); return `${src.emoji} ${fmt(v)}`; }).join(' · ')
+                  : `pago · ${fmt(paidTotal(paidSplit))}`;
+              })())
       : isHidden ? 'oculta neste mês' : (b.payFromVaultId ? 'toque para confirmar a devolução' : 'toque no valor para ajustar este mês');
     const targetVault = b.targetVaultId ? vaults.find(v=>v.id === b.targetVaultId) : null;
     const vaultBadge  = targetVault ? `<span class="bill-tag" style="background:var(--vault-light); color:#fff; font-size:9.5px;">🏦 p/ ${escapeHtml(targetVault.name)}</span>` : '';
@@ -7172,6 +7251,7 @@ function renderBills(entry, opts){
       </div>`;
     }
     return `
+      <div class="bill-item">
       <div class="bill-row">
         <div class="bill-check ${paid?'checked':''}" onclick="${paid ? `unpayBill('${b.id}')` : (b.payFromVaultId ? `openPayVaultBillSheet('${b.id}')` : `openPayBillSheet('${b.id}')`)}">${paid?'✓':''}</div>
         <div class="bill-info">
@@ -7179,10 +7259,13 @@ function renderBills(entry, opts){
           <div class="bill-sub">${sourceSummary}</div>
         </div>
         <div class="bill-amount-wrap">
-          <div class="bill-amount-edit"><input type="number" class="bill-amount-input" inputmode="decimal" value="${amount}" ${paid||b.payFromVaultId?'disabled':''} onchange="editBillAmountScope('${b.id}', this.value)" /></div>
+          <div class="bill-amount-edit"><input type="text" class="bill-amount-input" inputmode="text" autocomplete="off" placeholder="+0,00" onfocus="this.select()" value="${amount}" ${paid||b.payFromVaultId?'disabled':''} onchange="editBillAmountScope('${b.id}', this.value)" /></div>
+          ${chevronHistHTML('bill:' + b.id)}
           <div class="bill-delete" onclick="openEditBillSheet('${b.id}')" title="Editar despesa" style="color:var(--vault-2);">✎</div>
           <div class="bill-delete" onclick="confirmDeleteBillSheet('${b.id}')">✕</div>
         </div>
+      </div>
+      ${historicoBoxHTML(entry, 'bill:' + b.id)}
       </div>`;
   };
 
@@ -7345,25 +7428,36 @@ async function unpayBill(billId){
 }
 async function updateIncome(w, src, value){
   const entry = ensureMonthEntry(currentMonthKey);
-  entry.income[w][src] = parseFloat(value) || 0;
+  const atual = entry.income[w][src] || 0;
+  const novo = parseValor(value, atual);
+  if(novo === null){ renderMonth(); return; }
+  entry.income[w][src] = novo;
+  if(novo !== atual) registarHist(entry, `inc:${w}.${src}`, atual, novo);
   touchIncomeField(entry, w, src);
   await persistMonthData(); renderMonth();
 }
 // Valor de uma conta fixa: só este mês, ou este mês e os seguintes. Contas variáveis mudam só no mês.
 function editBillAmountScope(billId, value){
   const b = bills.find(x => x.id === billId); if(!b) return;
-  const novo = Math.max(0, round2(parseFloat(value) || 0));
+  const atualMes = billAmount(ensureMonthEntry(currentMonthKey), b);
+  const novo = parseValor(value, atualMes);
+  if(novo === null){ renderDespesas(); return; }
   if((b.kind || 'fixa') !== 'fixa'){ updateBillAmount(billId, value); return; }
+  const dif = round2(novo - atualMes);
+  const sec = 'display:block;width:100%;text-align:center;padding:15px;border-radius:var(--r-md);font-weight:700;font-size:var(--text-md);margin-top:10px;cursor:pointer;border:1.5px solid var(--line);background:var(--cream-2);color:var(--ink);';
   openSheet(`
     ${sheetHeader('Alterar valor')}
-    <div class="sheet-sub">"${escapeHtml(b.name)}" passa a valer <b>${fmt(novo)}</b>. Aplicar a:</div>
-    <button class="btn btn-primary" onclick="aplicarValorFixa('${billId}', ${novo}, 'mes')">Só este mês</button>
-    <button class="btn theme-card" style="border:1.5px solid var(--line);color:var(--ink);" onclick="aplicarValorFixa('${billId}', ${novo}, 'seguintes')">Este mês e os seguintes</button>
-    <button class="btn btn-ghost" onclick="closeSheet(); renderDespesas();">Cancelar</button>
+    <div class="sheet-sub">"${escapeHtml(b.name)}": ${fmt(atualMes)} → <b>${fmt(novo)}</b> <span style="color:${dif >= 0 ? 'var(--vault-light)' : 'var(--terracotta)'};font-weight:700;">(${dif >= 0 ? '+' : ''}${fmt(dif)})</span></div>
+    <div class="sheet-sub" style="margin-bottom:6px;">Aplicar a:</div>
+    <button class="btn btn-primary" style="margin-top:0;" onclick="aplicarValorFixa('${billId}', ${novo}, 'mes')">Só este mês</button>
+    <button style="${sec}" onclick="aplicarValorFixa('${billId}', ${novo}, 'seguintes')">Este mês e os seguintes</button>
+    <button style="${sec.replace('border:1.5px solid var(--line);background:var(--cream-2);', 'border:none;background:transparent;')}margin-top:6px;" onclick="closeSheet(); renderDespesas();">Cancelar</button>
   `);
 }
 async function aplicarValorFixa(billId, novo, escopo){
   const b = bills.find(x => x.id === billId); if(!b) return;
+  const hEntry = ensureMonthEntry(currentMonthKey), hAtual = billAmount(hEntry, b);
+  if(novo !== hAtual) registarHist(hEntry, `bill:${billId}`, hAtual, novo);
   if(escopo === 'mes'){
     const entry = ensureMonthEntry(currentMonthKey);
     entry.billOverrides[billId] = novo;
@@ -7388,7 +7482,12 @@ async function aplicarValorFixa(billId, novo, escopo){
 }
 async function updateBillAmount(billId, value){
   const entry = ensureMonthEntry(currentMonthKey);
-  entry.billOverrides[billId] = parseFloat(value) || 0;
+  const b = bills.find(x => x.id === billId);
+  const atual = b ? billAmount(entry, b) : 0;
+  const novo = parseValor(value, atual);
+  if(novo === null){ renderMonth(); return; }
+  entry.billOverrides[billId] = novo;
+  if(novo !== atual) registarHist(entry, `bill:${billId}`, atual, novo);
   await persistMonthData(); renderMonth();
 }
 function confirmDeleteBillSheet(billId){
