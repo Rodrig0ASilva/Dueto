@@ -165,6 +165,24 @@ body {
 .desp-seta.aberta { transform: rotate(180deg); }
 .hist-btn { width: 26px; text-align: center; font-weight: 800; font-size: 16px; color: var(--vault-2); cursor: pointer; flex-shrink: 0; transition: transform 0.42s cubic-bezier(.34,1.56,.64,1); }
 .hist-btn.aberta { transform: rotate(180deg); }
+.topbar-cap {
+  display: flex; align-items: center; gap: 2px; flex-shrink: 0;
+  padding: 3px; border-radius: 999px;
+  background: var(--cream-2); border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+body.glass .topbar-cap {
+  background: rgba(255,255,255,0.42);
+  backdrop-filter: blur(calc(20px * var(--gl-b))) saturate(180%);
+  -webkit-backdrop-filter: blur(calc(20px * var(--gl-b))) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 6px 18px rgba(20,16,12,0.12);
+}
+body.glass.dark .topbar-cap { background: rgba(40,40,52,0.5); border-color: rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 6px 18px rgba(0,0,0,0.35); }
+.topbar-cap .sync-pill { background: transparent !important; padding: 4px 8px; }
+.topbar-cap .tab-menu-btn { width: 32px; height: 32px; margin: 0; border: none; background: transparent; color: var(--ink) !important; }
+.tab-menu-btn svg { color: inherit; fill: currentColor; }
+body.glass .topbar-cap .tab-menu-btn { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .sync-pill.compacta { padding: 6px 8px; gap: 0; }
 .sync-pill.compacta > span:not(.sync-dot) { display: none; }
 .sync-pill {
@@ -1011,10 +1029,23 @@ body.glass.dark .toast { background: rgba(40,40,52,0.55); border-color: rgba(255
   opacity: 0; pointer-events: none; transform-origin: top right;
   z-index: 60;
 }
-.tab-menu.show { opacity: 1; pointer-events: auto; animation: tabMenuIn 0.44s cubic-bezier(.34,1.56,.64,1) both; }
-.tab-menu.closing { opacity: 0; pointer-events: none; animation: tabMenuOut 0.22s ease both; }
-@keyframes tabMenuIn { from { opacity: 0; transform: translate(12px,-12px) scale(0.55); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes tabMenuOut { from { opacity: 1; transform: none; filter: none; } to { opacity: 0; transform: translate(10px,-10px) scale(0.75); filter: blur(8px); } }
+.tab-menu.show { opacity: 1; pointer-events: auto; animation: tabMenuIn 0.5s cubic-bezier(.3,1.25,.5,1) both; }
+
+.tab-menu.closing { opacity: 0; pointer-events: none; animation: tabMenuOut 0.26s cubic-bezier(.4,0,.2,1) both; }
+/* Abre como a gota do iOS: nasce pequena junto ao botão, estica e assenta com mola */
+@keyframes tabMenuIn {
+  0%   { opacity: 0; transform: scale(0.5); filter: blur(6px); }
+  50%  { opacity: 1; transform: scale(1.03); filter: blur(0); }
+  75%  { transform: scale(0.99); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes tabMenuOut {
+  0%   { opacity: 1; transform: none; filter: none; }
+  100% { opacity: 0; transform: scale(0.5); filter: blur(6px); }
+}
+  0%   { opacity: 1; transform: none; filter: none; }
+  100% { opacity: 0; transform: scale(0.3, 0.4); filter: blur(6px); }
+}
 .tab-menu-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--cream-2); color: var(--ink); display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; padding: 0; }
 .tab-menu-btn svg { width: 18px; height: 18px; display: block; }
 .tab-menu-btn.hidden-tab { display: none; }
@@ -1035,12 +1066,25 @@ body.glass.dark .tab-menu > .glass-pill { background: rgba(255,255,255,0.16); bo
 .tab-menu-item.active { color: var(--ink) !important; font-weight: 800; }
 body.glass .tab-menu {
   background: rgba(255,255,255,0.7);
-  backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
-  -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid rgba(255,255,255,0.55);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 10px 30px rgba(20,16,12,0.18);
 }
 body.glass.dark .tab-menu { background: rgba(28,28,36,0.8); border-color: rgba(255,255,255,0.16); }
+/* Versão com vidro: o desfoque faz parte da própria animação de abertura e de fecho */
+body.glass .tab-menu.show { animation: tabMenuInGlass 0.5s cubic-bezier(.3,1.25,.5,1) both; }
+body.glass .tab-menu.closing { animation: tabMenuOutGlass 0.26s cubic-bezier(.4,0,.2,1) both; }
+@keyframes tabMenuInGlass {
+  0%   { opacity: 0; transform: scale(0.5); filter: blur(6px); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); }
+  50%  { opacity: 1; transform: scale(1.03); filter: blur(0); backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); }
+  75%  { transform: scale(0.99); }
+  100% { opacity: 1; transform: none; filter: none; backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); }
+}
+@keyframes tabMenuOutGlass {
+  0%   { opacity: 1; transform: none; filter: none; backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); -webkit-backdrop-filter: blur(calc(24px * var(--gl-b))) saturate(180%); }
+  100% { opacity: 0; transform: scale(0.5); filter: blur(6px); backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); }
+}
 body.dark .tab-menu { background: #1E1E26; }
 
 
@@ -2563,7 +2607,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.28';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.1.36';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -3984,17 +4028,22 @@ function layoutTabs(){
 function ensureTopMenuButtons(visivel){
   document.querySelectorAll('.sync-pill').forEach(pill => {
     const top = pill.closest('.topbar'); if(!top) return;
-    if(!top.querySelector('.tab-menu-btn')){
-      // O ⋯ fica a seguir ao bloco da sincronização (sem envolver os dois num grupo)
-      const ancora = pill.parentNode === top ? pill : pill.parentNode;
+    // Sincronização e ⋯ numa só pirula de vidro
+    let cap = pill.parentNode && pill.parentNode.classList && pill.parentNode.classList.contains('topbar-cap') ? pill.parentNode : null;
+    if(!cap){
+      cap = document.createElement('div');
+      cap.className = 'topbar-cap';
+      pill.parentNode.insertBefore(cap, pill);
+      cap.appendChild(pill);
+    }
+    cap.style.marginLeft = 'auto';
+    if(!cap.querySelector('.tab-menu-btn')){
       const b = document.createElement('button');
       b.className = 'tab-menu-btn';
       b.setAttribute('aria-label', 'Mais abas');
       b.onclick = toggleTabMenu;
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
-      ancora.parentNode.insertBefore(b, ancora.nextSibling);
-      ancora.style.marginLeft = 'auto';
-      b.style.marginLeft = '8px';
+      cap.appendChild(b);
     }
   });
   document.querySelectorAll('.tab-menu-btn').forEach(b => b.classList.toggle('hidden-tab', !visivel));
