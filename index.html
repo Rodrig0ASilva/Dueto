@@ -166,8 +166,9 @@ body {
 .hist-btn { width: 26px; text-align: center; font-weight: 800; font-size: 16px; color: var(--vault-2); cursor: pointer; flex-shrink: 0; transition: transform 0.42s cubic-bezier(.34,1.56,.64,1); }
 .hist-btn.aberta { transform: rotate(180deg); }
 .topbar-cap {
-  display: flex; align-items: center; gap: 2px; flex-shrink: 0;
-  padding: 3px; border-radius: 999px;
+  --cap-h: 38px;
+  display: flex; align-items: center; gap: 0; flex-shrink: 0;
+  height: var(--cap-h); padding: 0; border-radius: 999px;
   background: var(--cream-2); border: 1px solid var(--line);
   box-shadow: var(--shadow-sm);
 }
@@ -179,10 +180,36 @@ body.glass .topbar-cap {
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 6px 18px rgba(20,16,12,0.12);
 }
 body.glass.dark .topbar-cap { background: rgba(40,40,52,0.5); border-color: rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 6px 18px rgba(0,0,0,0.35); }
-.topbar-cap .sync-pill { background: transparent !important; padding: 4px 8px; }
-.topbar-cap .tab-menu-btn { width: 32px; height: 32px; margin: 0; border: none; background: transparent; color: var(--ink) !important; }
+.topbar-cap .sync-pill {
+  background: transparent !important; box-shadow: none !important; border-radius: 999px;
+  height: var(--cap-h); padding: 0 12px; margin: 0; gap: 6px;
+}
+/* Sincronizado: só o ponto, dentro de um círculo do diâmetro da pirula */
+.topbar-cap .sync-pill.compacta {
+  width: var(--cap-h) !important; padding: 0 !important; gap: 0 !important; justify-content: center;
+}
+.topbar-cap .tab-menu-btn { width: var(--cap-h); height: var(--cap-h); margin: 0; border: none; border-radius: 50%; background: transparent; color: var(--ink) !important; flex-shrink: 0; }
 .tab-menu-btn svg { color: inherit; fill: currentColor; }
 body.glass .topbar-cap .tab-menu-btn { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Simulação da barra (Aparência) */
+.tb-caption { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: 8px; }
+.tb-preview { display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--cream-2); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+body.glass .tb-preview { background: rgba(255,255,255,0.45); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px) saturate(170%); border: 1px solid rgba(255,255,255,0.6); }
+.tb-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border: none; border-radius: 999px; background: transparent; color: var(--text-muted); font-family: inherit; cursor: pointer; }
+.tb-item .tb-ico svg { width: 20px; height: 20px; display: block; }
+.tb-item .tb-lbl { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tb-item.sel { background: rgba(31,58,46,0.14); color: var(--vault); }
+body.dark .tb-item.sel, body.glass.dark .tb-item.sel { background: rgba(255,255,255,0.14); color: var(--ink); }
+.tb-item { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.tb-item.arrastando { background: rgba(31,58,46,0.22); box-shadow: 0 6px 16px rgba(20,16,12,0.2); z-index: 2; position: relative; transition: none; }
+.tb-item { transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+.tb-menu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-menu-chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.tb-menu-chip.sel { background: rgba(31,58,46,0.14); border-color: var(--vault); }
+.tb-hint { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+.tb-controls { display: flex; gap: 8px; margin-top: 12px; }
+.tb-btn { flex: 1; padding: 12px; border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--cream-2); color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+.tb-btn:disabled { opacity: .4; cursor: default; }
 .sync-pill.compacta { padding: 6px 8px; gap: 0; }
 .sync-pill.compacta > span:not(.sync-dot) { display: none; }
 .sync-pill {
@@ -2607,7 +2634,7 @@ if (!window.storage) {
   };
 }
 
-const APP_VERSION = '1.1.36';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
+const APP_VERSION = '1.0.2';  // última atualização: botão para instalar no ecrã inicial (Android e iPhone), com passos e ícones PNG no manifest
 
 const SPLASH_MIN_MS = 400;
 const splashInicio = Date.now();
@@ -4119,24 +4146,77 @@ function applyTabVisibility(){
   layoutTabs();
   renderTabConfig();
 }
+let tabSel = null;
+function selecionarAbaPreview(id){ tabSel = id; renderTabConfig(); }
+// Arrastar uma aba da simulação: segurar ~250 ms e mover; ao soltar, a aba fica na posição do slot
+let tbDrag = null;
+function tbIniciarListeners(box){
+  if(box.dataset.dragInit) return;
+  box.dataset.dragInit = '1';
+  box.addEventListener('pointerdown', e => {
+    const it = e.target.closest('.tb-item[data-id]'); if(!it) return;
+    tbDrag = { id: it.dataset.id, el: it, x0: e.clientX, ativo: false, dx: 0, timer: null };
+    tbDrag.timer = setTimeout(() => { if(tbDrag){ tbDrag.ativo = true; it.classList.add('arrastando'); } }, 250);
+  });
+  window.addEventListener('pointermove', e => {
+    if(!tbDrag) return;
+    const dx = e.clientX - tbDrag.x0;
+    if(!tbDrag.ativo){ if(Math.abs(dx) > 10){ clearTimeout(tbDrag.timer); tbDrag = null; } return; }
+    tbDrag.dx = dx;
+    tbDrag.el.style.transform = `translateX(${dx}px)`;
+  });
+  window.addEventListener('pointerup', e => {
+    if(!tbDrag) return;
+    const d = tbDrag; tbDrag = null;
+    clearTimeout(d.timer);
+    if(!d.ativo) return;
+    d.el.classList.remove('arrastando');
+    const prev = document.getElementById('tbPreview'); if(!prev) return;
+    const r = prev.getBoundingClientRect();
+    const slots = Array.from(prev.querySelectorAll('.tb-item[data-id]')).map(b => b.dataset.id);
+    const n = slots.length; if(!n) return;
+    const slotW = (r.width - 12) / n;
+    const idx = Math.min(n - 1, Math.max(0, Math.floor((e.clientX - r.left - 6) / slotW)));
+    const alvo = slots[idx];
+    if(!alvo || alvo === d.id){ renderTabConfig(); return; }
+    const ord = tabOrdemAtual();
+    const de = ord.indexOf(d.id), paraOrig = ord.indexOf(alvo);
+    ord.splice(de, 1);
+    const paraNovo = ord.indexOf(alvo);
+    ord.splice(de < paraOrig ? paraNovo + 1 : paraNovo, 0, d.id);
+    localSettings.tabOrder = ord;
+    tabSel = d.id;
+    persistLocalSettings().then(() => applyTabVisibility());
+  });
+}
+// Simulação visual da barra: mostra exatamente o que vai aparecer na barra e no menu ⋯.
 function renderTabConfig(){
   const box = document.getElementById('tabConfigBox'); if(!box) return;
+  tbIniciarListeners(box);
   document.querySelectorAll('#tabSlotsSeg .seg-opt').forEach(el => el.classList.toggle('active', Number(el.dataset.n) === tabSlotsAtual()));
   const ord = tabOrdemAtual();
-  const rest = window.__tabRest || [];
-  box.innerHTML = ord.map((id, i) => {
-    const on = tabEnabled(id);
-    const local = !on ? 'desativada' : (rest.includes(id) ? 'no menu ⋯' : 'na barra');
-    const cor = !on ? 'var(--text-faint)' : (rest.includes(id) ? 'var(--brass)' : 'var(--vault-light)');
-    return `<div class="switch-row" style="opacity:${on ? 1 : 0.5};">
-      <div class="switch-row-text">
-        <div class="switch-row-title">${TAB_LABEL[id]}</div>
-        <div class="switch-row-sub" style="color:${cor};font-weight:700;">${local}</div>
-      </div>
-      <button onclick="moverAba('${id}',-1)" ${i === 0 ? 'disabled' : ''} style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;">↑</button>
-      <button onclick="moverAba('${id}',1)" ${i === ord.length - 1 ? 'disabled' : ''} style="width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:800;cursor:pointer;margin-left:6px;">↓</button>
-    </div>`;
-  }).join('');
+  const ativas = tabsAtivasOrdem();
+  const slots = tabSlotsAtual();
+  const over = ativas.length > slots;
+  const direct = over ? ativas.slice(0, slots) : ativas;
+  const rest = over ? ativas.slice(slots) : [];
+  if(!tabSel || !ord.includes(tabSel) || !tabEnabled(tabSel)) tabSel = ativas[0] || ord[0];
+  const icone = id => { const e = document.getElementById(id); return e && e.querySelector('svg') ? e.querySelector('svg').outerHTML : ''; };
+  const item = id => `<button class="tb-item ${id === tabSel ? 'sel' : ''}" data-id="${id}" onclick="selecionarAbaPreview('${id}')"><span class="tb-ico">${icone(id)}</span><span class="tb-lbl">${TAB_LABEL[id]}</span></button>`;
+  const barra = direct.map(item).join('');
+  const chips = rest.map(id => `<button class="tb-menu-chip ${id === tabSel ? 'sel' : ''}" onclick="selecionarAbaPreview('${id}')">${TAB_LABEL[id]}</button>`).join('');
+  const pos = ord.indexOf(tabSel);
+  const off = ord.filter(id => !tabEnabled(id)).map(id => TAB_LABEL[id]);
+  box.innerHTML = `
+    <div class="tb-caption">Barra inferior · ${direct.length} ${direct.length === 1 ? 'aba' : 'abas'}</div>
+    <div class="tb-preview" id="tbPreview">${barra}</div>
+    ${over ? `<div class="tb-caption" style="margin-top:12px;">Menu ⋯ (canto superior direito)</div><div class="tb-menu-chips">${chips}</div>` : ''}
+    <div class="tb-hint">Segure uma aba e arraste para a posição desejada. Ou toque nela e use as setas.</div>
+    <div class="tb-controls">
+      <button class="tb-btn" onclick="moverAba('${tabSel}',-1)" ${pos <= 0 ? 'disabled' : ''}>◀ Mover</button>
+      <button class="tb-btn" onclick="moverAba('${tabSel}',1)" ${pos >= ord.length - 1 ? 'disabled' : ''}>Mover ▶</button>
+    </div>
+    ${off.length ? `<div class="tb-hint" style="margin-top:10px;">Desativadas: ${off.join(', ')}</div>` : ''}`;
 }
 async function moverAba(id, dir){
   const ord = tabOrdemAtual();
